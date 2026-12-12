@@ -770,6 +770,28 @@ Window {
             }
         }
 
+        // ---------------------------------------------- pad in its charging dock
+        // Same one-line note above every tab for both pads: a docked pad answers
+        // no settings reads (GameSir) or its receiver is in update mode (ATK).
+        Rectangle {
+            visible: (win.activeDevice === "controller" && bridge.selectedDocked)
+                     || (win.activeDevice === "atk" && atk.permission === "docked")
+            Layout.fillWidth: true
+            Layout.leftMargin: 20; Layout.rightMargin: 20; Layout.topMargin: 10
+            implicitHeight: dockNote.implicitHeight + 20
+            radius: Theme.radius
+            color: "#241B0E"; border.color: Theme.warn; border.width: 1
+            Text {
+                id: dockNote
+                anchors.left: parent.left; anchors.right: parent.right
+                anchors.verticalCenter: parent.verticalCenter
+                anchors.margins: 12
+                wrapMode: Text.WordWrap
+                text: qsTranslate("UI", "In dock. Take the pad out of the dock to read and change its settings.")
+                color: Theme.warn; font.family: Theme.fontFamily; font.pixelSize: Theme.fontS
+            }
+        }
+
         // ---------------------------------------------- poll rate above 1000 Hz
         // Proton/Wine queue every controller report (one per SDL event, no
         // coalescing), so a fast pad with moving sticks makes Proton games lag

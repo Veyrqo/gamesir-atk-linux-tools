@@ -106,8 +106,8 @@ Item {
 
     // Connection problems (what the Status tab used to say), shown only when
     // there is one: the battery and connection otherwise live in the top bar.
-    readonly property string problem: atk.permission === "docked"
-        ? qsTranslate("UI", "In dock. Take the pad out of the dock to read and change its settings.")
+    // (a docked pad gets the shared dock note in Main instead)
+    readonly property string problem: atk.permission === "docked" ? ""
         : !atk.present
         ? qsTranslate("UI", "Not connected. In the charging dock the receiver switches to its update mode and Deadband leaves it alone; take the pad out of the dock.")
         : atk.permission === "no-access"
