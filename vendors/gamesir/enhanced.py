@@ -86,7 +86,10 @@ def parse_enhanced(d):
         # battery: byte 36 = percent (confirmed), byte 35 bit 0 = charging/cable.
         # Wired-only pads without a battery (Tarantula 8K) don't populate this.
         'battery': d[36] if has_battery else 0,
-        'charging': bool(d[35] & 0x01) if has_battery else False,
+        # G7 Pro 8K PC (Aimlabs 10c5/10c6, fw 2.38): byte 35 stays 0; byte 30 is
+        # 0x0A on battery and 0x1B while charging (dock or cable).
+        'charging': (bool(d[35] & 0x01)
+                     or (extra_shoulders and (d[30] & 0x11) == 0x11)) if has_battery else False,
         # raw IMU bytes for display/debug
         'imu': list(d[14:25]),
     }
