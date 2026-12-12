@@ -111,13 +111,16 @@ Item {
         },
         size: { stick: 0.138, face: 0.0645, dpad: 0.142, mini: 0.033, home: 0.076, paddle: 0.092 }
     })
-    readonly property var lay: bridge.diagram === "tarantula" ? tarantulaLayout : cycloneLayout
+    readonly property var lay: root.src.diagram === "tarantula" ? tarantulaLayout : cycloneLayout
     // A picture the user chose for this model (Settings → Appearance) replaces
     // the drawn body; `template` draws the plain outline even when one is set,
     // for the template export. Back to the drawing if the file won't load.
+    // where the live input and controller facts come from: the controller
+    // bridge by default, or another object with the same members (atk.feed)
+    property var src: bridge
     property bool template: false
     readonly property string customPicture: template ? ""
-        : (Theme.ctrlPictures[bridge.controllerName] || "")
+        : (Theme.ctrlPictures[root.src.controllerName] || "")
     readonly property bool pictureShown: customPicture !== "" && picture.status === Image.Ready
     readonly property bool isTar: lay.key === "tarantula"
     function at(n) { return root.lay.pos[n] !== undefined ? root.lay.pos[n] : [0, 0] }
@@ -137,7 +140,7 @@ Item {
 
     readonly property var ctrlPos: lay.pos
     function hasPos(n) { return n !== undefined && n !== "" && root.ctrlPos[n] !== undefined }
-    function supportsControl(n) { return bridge.remapSources.indexOf(n) !== -1 }
+    function supportsControl(n) { return root.src.remapSources.indexOf(n) !== -1 }
     readonly property point srcPt: hasPos(highlightSource)
         ? Qt.point(ctrlPos[highlightSource][0] * width, ctrlPos[highlightSource][1] * height)
         : Qt.point(0, 0)
@@ -145,9 +148,9 @@ Item {
         ? Qt.point(ctrlPos[highlightTarget][0] * width, ctrlPos[highlightTarget][1] * height)
         : Qt.point(0, 0)
 
-    function btn(name) { return bridge.buttons[name] === true }
-    function zone(i) { return bridge.lightColors[i] !== undefined
-                              ? bridge.lightColors[i] : "#000000" }
+    function btn(name) { return root.src.buttons[name] === true }
+    function zone(i) { return root.src.lightColors[i] !== undefined
+                              ? root.src.lightColors[i] : "#000000" }
     function isLit(c) { return (c.r + c.g + c.b) > 0.05 }
 
     function bodyPath(w, h, pts) {
@@ -233,7 +236,7 @@ Item {
     // Grip light bars + the separate profile-LED dot are the Cyclone's addressable
     // RGB; models without it (e.g. the 8K, whose only indicator is the home ring)
     // shouldn't show them.
-    readonly property bool hasZoneRGB: bridge.lightingStyle === "cyclone_keyframe"
+    readonly property bool hasZoneRGB: root.src.lightingStyle === "cyclone_keyframe"
     GripLight { col: root.zone(0); mirror: false; visible: root.hasZoneRGB }   // Left grip
     GripLight { col: root.zone(1); mirror: true;  visible: root.hasZoneRGB }   // Right grip
 
@@ -367,7 +370,7 @@ Item {
 
     // D-pad (cross + direction highlight)
     Item {
-        property string dir: bridge.dpad
+        property string dir: root.src.dpad
         property real sz: root.width * root.lay.size.dpad
         x: root.width * root.at("Dpad")[0] - sz / 2
         y: root.height * root.at("Dpad")[1] - sz / 2
@@ -402,9 +405,9 @@ Item {
         }
     }
 
-    Stick { nx: root.at("LS")[0]; ny: root.at("LS")[1]; ax: bridge.leftStickX;  ay: bridge.leftStickY
+    Stick { nx: root.at("LS")[0]; ny: root.at("LS")[1]; ax: root.src.leftStickX;  ay: root.src.leftStickY
             clicked: root.btn("ls") }
-    Stick { nx: root.at("RS")[0]; ny: root.at("RS")[1]; ax: bridge.rightStickX; ay: bridge.rightStickY
+    Stick { nx: root.at("RS")[0]; ny: root.at("RS")[1]; ax: root.src.rightStickX; ay: root.src.rightStickY
             clicked: root.btn("rs") }
 
     FaceBtn { nx: root.at("A")[0]; ny: root.at("A")[1]; glyph: "A"; gcol: "#5BBF6A"; on: root.btn("a") }
@@ -486,10 +489,10 @@ Item {
             font.family: Theme.fontFamily; font.bold: true; font.pixelSize: parent.height * 0.5
         }
     }
-    EdgeMarker { name: "LT"; on: bridge.leftTrigger > 0.06 }
+    EdgeMarker { name: "LT"; on: root.src.leftTrigger > 0.06 }
     EdgeMarker { name: "LB"; on: root.btn("lb") }
     EdgeMarker { name: "RB"; on: root.btn("rb") }
-    EdgeMarker { name: "RT"; on: bridge.rightTrigger > 0.06 }
+    EdgeMarker { name: "RT"; on: root.src.rightTrigger > 0.06 }
     EdgeMarker { name: "L4"; on: root.btn("l4"); visible: !root.isTar && root.supportsControl(name) }
     EdgeMarker { name: "L5"; on: root.btn("l5"); visible: root.supportsControl(name) }
     EdgeMarker { name: "R5"; on: root.btn("r5"); visible: root.supportsControl(name) }

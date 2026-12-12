@@ -16,6 +16,18 @@ Item {
         : { midpoint_dead_zone: 20, edge_dead_zone: 20, x1: 85, y1: 85, x2: 170, y2: 170,
             exchange: 0 }
 
+    // ATK HUB's curve presets (percent points x2.55): Default = linear, Immediate,
+    // Delay; anything else is Custom. Rounded (100 x 2.55 is 254.999.. in JS) and
+    // matched within 1, so points the HUB wrote truncated are recognised too.
+    readonly property var curvePresets: [
+        { name: qsTranslate("UI", "Linear"),    pts: [[33, 33], [66, 66]] },
+        { name: qsTranslate("UI", "Immediate"), pts: [[50, 75], [100, 100]] },
+        { name: qsTranslate("UI", "Delayed"),   pts: [[50, 25], [100, 100]] }
+    ]
+    function presetBytes(i) {
+        return curvePresets[i].pts.map(function (p) { return [Math.round(p[0] * 2.55), Math.round(p[1] * 2.55)] })
+    }
+
     component Side: ColumnLayout {
         id: side
         property string key: "left"
@@ -29,6 +41,25 @@ Item {
             return curve.sampleFrac(Math.min(1, (im - lo) / (hi - lo)))
         }
         function set(field, v) { atk.setAxis(page.group, key, field, Math.round(v)) }
+        property bool customPicked: false        // Custom chosen, points may still match a preset
+        // which preset the pad's points are (-1 = Custom)
+        readonly property int presetIndex: {
+            // both points on the diagonal = a straight line, whatever the exact
+            // values (the pad ships 85/170, the HUB's Default writes 84/168)
+            if (d.x1 !== undefined && Math.abs(d.x1 - d.y1) <= 1 && Math.abs(d.x2 - d.y2) <= 1) return 0
+            for (var i = 0; i < page.curvePresets.length; i++) {
+                var b = page.presetBytes(i)
+                var near = function (a, c) { return a !== undefined && Math.abs(a - c) <= 1 }
+                if (near(d.x1, b[0][0]) && near(d.y1, b[0][1]) && near(d.x2, b[1][0]) && near(d.y2, b[1][1])) return i
+            }
+            return -1
+        }
+        readonly property bool isCustom: customPicked || presetIndex < 0
+        function applyPreset(i) {
+            customPicked = false
+            var b = page.presetBytes(i)
+            set("x1", b[0][0]); set("y1", b[0][1]); set("x2", b[1][0]); set("y2", b[1][1])
+        }
         // A drag breaks a control's binding, so re-apply the values whenever the
         // staged/read settings change (Discard, Read again, Save, reset).
         function sync() {
@@ -76,6 +107,28 @@ Item {
                 }
                 Card {
                     Layout.fillWidth: true
+                    title: qsTranslate("UI", "Curve Adjustment")
+                    Flow {
+                        width: parent.width; spacing: 8
+                        Repeater {
+                            model: page.curvePresets
+                            delegate: PillButton {
+                                required property var modelData
+                                required property int index
+                                label: modelData.name
+                                highlight: !side.isCustom && side.presetIndex === index
+                                onClicked: side.applyPreset(index)
+                            }
+                        }
+                        PillButton {
+                            label: qsTranslate("UI", "Custom")
+                            highlight: side.isCustom
+                            onClicked: side.customPicked = true
+                        }
+                    }
+                }
+                Card {
+                    Layout.fillWidth: true
                     title: page.isStick ? qsTranslate("UI", "Direction") : qsTranslate("UI", "Options")
                     Row {
                         visible: page.isStick
@@ -112,7 +165,7 @@ Item {
                     CurveEditor {
                         id: curve
                         width: Math.min(200, graphCard.width - 32); height: width
-                        interactive: true
+                        interactive: side.isCustom
                         curveKind: 3
                         points: [[85, 85], [170, 170]]
                         onEdited: function (pts) {
@@ -121,7 +174,8 @@ Item {
                         }
                     }
                     Text {
-                        text: qsTranslate("UI", "Drag the two points to shape the curve.")
+                        text: side.isCustom ? qsTranslate("UI", "Drag the two points to shape the curve.")
+                                            : qsTranslate("UI", "Pick Custom to drag the points.")
                         color: Theme.textFaint; font.family: Theme.fontFamily; font.pixelSize: Theme.fontS
                     }
                 }
@@ -141,11 +195,6 @@ Item {
                             Rectangle {                         // centre dead zone ring
                                 anchors.centerIn: parent
                                 width: parent.width * side.lo; height: width; radius: width / 2
-                                color: "transparent"; border.color: Theme.accentDim; border.width: 1
-                            }
-                            Rectangle {                         // outer dead zone ring
-                                anchors.centerIn: parent
-                                width: parent.width * side.hi; height: width; radius: width / 2
                                 color: "transparent"; border.color: Theme.accentDim; border.width: 1
                             }
                             Rectangle {                         // shaped position

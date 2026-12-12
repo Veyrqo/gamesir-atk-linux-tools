@@ -55,6 +55,18 @@ Item {
     }
 
     function keyName(code) { return atk.keyNames[String(code)] || ("code " + code) }
+    // names of the spots on the controller drawing (ControllerView), by ATK code;
+    // paddles 1..4 take the drawing's L4 / R4 / L5 / R5 spots (UNVERIFIED order)
+    readonly property var viewNames: ({ 1: "A", 2: "B", 3: "X", 4: "Y", 5: "LB", 6: "RB", 7: "LT", 8: "RT",
+                                        11: "LS", 12: "RS", 13: "Dpad Down", 14: "Dpad Up",
+                                        15: "Dpad Right", 16: "Dpad Left", 93: "View", 94: "Menu" })
+    readonly property var paddleSpots: ["L4", "R4", "L5", "R5"]
+    readonly property string viewSource: paddleSel ? (paddleSpots[sel - keys.length] || "")
+                                                   : (viewNames[selCode] || "")
+    readonly property string viewTarget: {
+        var t = paddleSel ? paddleTarget(selSlot) : targetCode(sel)
+        return t > 0 ? (viewNames[t] || "") : ""
+    }
     // 0 = default; a key mapped to itself is shown as default too
     function targetCode(i) {
         var c = remap[i] || 0
@@ -108,7 +120,7 @@ Item {
                 id: listCard
                 title: qsTranslate("UI", "Button Mapping")
                 Layout.fillWidth: true; Layout.alignment: Qt.AlignTop
-                Layout.minimumWidth: 260; Layout.preferredWidth: 340; Layout.maximumWidth: 420
+                Layout.minimumWidth: 240; Layout.preferredWidth: 280; Layout.maximumWidth: 340
                 Grid {
                     width: listCard.width - 2 * Theme.pad; columns: 2; spacing: 6
                     Repeater {
@@ -169,10 +181,43 @@ Item {
                 }
             }
 
+            // -------- CENTRE: the controller, like the Buttons page --------
+            Item {
+                Layout.fillWidth: true; Layout.alignment: Qt.AlignTop
+                Layout.minimumWidth: 300; Layout.preferredWidth: 520
+                implicitHeight: view.height + 50
+                ControllerView {
+                    id: view
+                    src: atk.feed
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    y: 20
+                    width: Math.min(implicitWidth, parent.width - 12)
+                    height: width / aspect
+                    highlightSource: page.viewSource
+                    highlightTarget: page.viewTarget
+                }
+                Rectangle {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    anchors.top: view.bottom; anchors.topMargin: 10
+                    width: tag.implicitWidth + 24; height: 30; radius: 8
+                    color: Theme.card; border.color: Theme.cardBorder; border.width: 1
+                    Text {
+                        id: tag
+                        anchors.centerIn: parent
+                        text: (page.paddleSel ? qsTranslate("UI", "Paddle %1").arg(page.sel - page.keys.length + 1)
+                                              : page.keyName(page.selCode))
+                              + "  →  " + (page.paddleSel ? page.paddleLabel(page.selSlot)
+                                                          : (page.targetCode(page.sel) ? page.keyName(page.targetCode(page.sel))
+                                                                                       : qsTranslate("UI", "default")))
+                        color: Theme.text; font.family: Theme.fontFamily; font.pixelSize: Theme.fontS
+                    }
+                }
+            }
+
             // -------- RIGHT: assign + turbo --------
             ColumnLayout {
                 Layout.fillWidth: true; Layout.alignment: Qt.AlignTop
-                Layout.minimumWidth: 260; Layout.preferredWidth: 420
+                Layout.minimumWidth: 240; Layout.preferredWidth: 300; Layout.maximumWidth: 360
                 spacing: 14
 
                 Card {

@@ -29,6 +29,80 @@ from vendors.atk import macro_feature as mf
 from vendors.atk import remap_turbo as rt
 
 
+class AtkFeed(QObject):
+    """The ATK pad's live input under the names ControllerView reads from the
+    controller bridge (buttons / sticks / triggers / dpad / diagram ...), so
+    the same drawing can show the ATK. Paddles take the L4 / R4 / L5 / R5 spots
+    of that drawing (which paddle is which is UNVERIFIED)."""
+    changed = Signal()
+
+    # names ControllerView offers as remap sources
+    SOURCES = ['A', 'B', 'X', 'Y', 'LB', 'RB', 'LT', 'RT', 'Dpad Up', 'Dpad Down',
+               'Dpad Left', 'Dpad Right', 'LS', 'RS', 'View', 'Menu', 'L4', 'R4', 'L5', 'R5']
+    DPAD = {(0, -1): 'up', (1, -1): 'up-right', (1, 0): 'right', (1, 1): 'down-right',
+            (0, 1): 'down', (-1, 1): 'down-left', (-1, 0): 'left', (-1, -1): 'up-left'}
+
+    def __init__(self, atk):
+        super().__init__(atk)
+        self._atk = atk
+        atk.inputChanged.connect(self.changed)
+
+    @Property('QVariantMap', notify=changed)
+    def buttons(self):
+        b = self._atk.buttons
+        out = {k.lower(): bool(b.get(k)) for k in ('A', 'B', 'X', 'Y', 'LB', 'RB', 'View', 'Menu', 'Home')}
+        out['ls'], out['rs'] = bool(b.get('LS')), bool(b.get('RS'))
+        return out
+
+    @Property(float, notify=changed)
+    def leftStickX(self):
+        return float(self._atk.sticks[0])
+
+    @Property(float, notify=changed)
+    def leftStickY(self):
+        return float(self._atk.sticks[1])
+
+    @Property(float, notify=changed)
+    def rightStickX(self):
+        return float(self._atk.sticks[2])
+
+    @Property(float, notify=changed)
+    def rightStickY(self):
+        return float(self._atk.sticks[3])
+
+    @Property(float, notify=changed)
+    def leftTrigger(self):
+        return float(self._atk.triggers[0])
+
+    @Property(float, notify=changed)
+    def rightTrigger(self):
+        return float(self._atk.triggers[1])
+
+    @Property(str, notify=changed)
+    def dpad(self):
+        return self.DPAD.get(tuple(self._atk.dpad), 'neutral')
+
+    @Property('QVariantList', constant=True)
+    def lightColors(self):
+        return []
+
+    @Property(str, constant=True)
+    def lightingStyle(self):
+        return 'none'
+
+    @Property(str, constant=True)
+    def diagram(self):
+        return 'cyclone'
+
+    @Property('QVariantList', constant=True)
+    def remapSources(self):
+        return list(self.SOURCES)
+
+    @Property(str, constant=True)
+    def controllerName(self):
+        return 'ATK Axe Pro'
+
+
 class AtkBridge(QObject):
     presenceChanged = Signal()      # present / permission / battery / charging changed
     inputChanged = Signal()         # live buttons / sticks / triggers changed
@@ -66,6 +140,7 @@ class AtkBridge(QObject):
         self._input_lock = threading.Lock()
         self._shown = kl.new_input_state()       # what QML sees (GUI thread)
         self._reader_alive = False
+        self._feed = AtkFeed(self)
         self._input_timer = QTimer(self)
         self._input_timer.setInterval(33)
         self._input_timer.timeout.connect(self._publish_input)
@@ -388,6 +463,11 @@ class AtkBridge(QObject):
         if snap != self._shown:
             self._shown = snap
             self.inputChanged.emit()
+
+    @Property(QObject, constant=True)
+    def feed(self):
+        """Live input for ControllerView (see AtkFeed)."""
+        return self._feed
 
     @Property('QVariantMap', notify=inputChanged)
     def buttons(self):
