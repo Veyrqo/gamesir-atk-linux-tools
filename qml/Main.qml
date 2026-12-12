@@ -68,7 +68,7 @@ Window {
           .concat(bridge.lightingStyle !== "none" ? ["Lights"] : [])
           .concat(bridge.hasMacros ? ["Macros"] : [])
     readonly property var mouseTabs: ["Buttons", "DPI", "Macros"]
-    readonly property var atkTabs: ["Status", "Sticks", "Triggers", "Vibration", "Lights", "Rebinds", "Macros"]
+    readonly property var atkTabs: ["Rebinds", "Sticks", "Triggers", "Vibration", "Lights", "Macros"]
     readonly property var tabs: activeDevice === "mouse" ? mouseTabs
                               : activeDevice === "atk" ? atkTabs : controllerTabs
     readonly property var tabLabels: ({
@@ -81,8 +81,7 @@ Window {
         "Lights": qsTranslate("UI", "Lights"),
         "Macros": qsTranslate("UI", "Macros"),
         "Buttons": qsTranslate("UI", "Buttons"),
-        "DPI": qsTranslate("UI", "DPI"),
-        "Status": qsTranslate("UI", "Status")
+        "DPI": qsTranslate("UI", "DPI")
     })
     // Card vertical-compression is global (only one page shows at a time); reset it
     // to full on every tab switch so the newly-shown page's FitScroll re-fits from
@@ -132,10 +131,44 @@ Window {
                 win.activeDevice = "controller"
         }
     }
+    // Show the pad in use: a button press on the ATK switches to it, one on the
+    // GameSir switches back (like press-to-select between controllers), and with
+    // the GameSir docked / off and the ATK answering, the ATK is picked. Stick
+    // noise never switches; neither does anything while the mouse is shown.
+    function atkPressed() {
+        var b = atk.buttons || {}
+        for (var k in b) if (b[k]) return true
+        var d = atk.dpad || [0, 0], t = atk.triggers || [0, 0]
+        return d[0] !== 0 || d[1] !== 0 || t[0] > 0.5 || t[1] > 0.5
+    }
+    function controllerPressed() {
+        var b = bridge.buttons || {}
+        for (var k in b) if (b[k]) return true
+        return bridge.dpad !== "neutral" || bridge.leftTrigger > 0.5 || bridge.rightTrigger > 0.5
+    }
+    function autoPick() {
+        if (win.activeDevice === "controller" && !(bridge.connected && bridge.modeOk)
+                && atk.present && atk.battery >= 0)
+            win.activeDevice = "atk"
+    }
     Connections {
         target: atk
         function onPresenceChanged() {
             if (!atk.present && win.activeDevice === "atk")
+                win.activeDevice = "controller"
+            else
+                win.autoPick()
+        }
+        function onInputChanged() {
+            if (win.activeDevice === "controller" && win.atkPressed())
+                win.activeDevice = "atk"
+        }
+    }
+    Connections {
+        target: bridge
+        function onStatusChanged() { win.autoPick() }
+        function onInputChanged() {
+            if (win.activeDevice === "atk" && win.controllerPressed())
                 win.activeDevice = "controller"
         }
     }
@@ -968,7 +1001,6 @@ Window {
           Item {                                    // ---- ATK content ----
               anchors.fill: parent
               visible: win.activeDevice === "atk"
-              AtkPage { anchors.fill: parent; visible: win.tabs[win.currentTab] === "Status" }
               AtkAxisPage {
                   anchors.fill: parent
                   visible: win.tabs[win.currentTab] === "Sticks" || win.tabs[win.currentTab] === "Triggers"

@@ -102,9 +102,38 @@ Item {
         return live !== undefined && !!b[live]
     }
 
+    // Connection problems (what the Status tab used to say), shown only when
+    // there is one: the battery and connection otherwise live in the top bar.
+    readonly property string problem: !atk.present
+        ? qsTranslate("UI", "Not connected. In the charging dock the receiver switches to its update mode and Deadband leaves it alone; take the pad out of the dock.")
+        : atk.permission === "no-access"
+        ? qsTranslate("UI", "The receiver is connected, but this user can't open it. Install the ATK udev rule from the Deadband folder (its header shows how), then replug the receiver.")
+        : atk.battery < 0
+        ? qsTranslate("UI", "Receiver connected, but the pad didn't answer. Turn the pad on. If it is on, unplug the receiver and plug it back in: after the computer starts, its settings channel can stay stuck until then.")
+        : ""
+    Rectangle {
+        id: banner
+        visible: page.problem.length > 0
+        anchors.left: parent.left; anchors.right: parent.right; anchors.top: parent.top
+        anchors.margins: 20
+        height: visible ? bannerText.implicitHeight + 20 : 0
+        radius: Theme.radius
+        color: "#241B0E"; border.color: Theme.warn; border.width: 1
+        Text {
+            id: bannerText
+            anchors.left: parent.left; anchors.right: parent.right
+            anchors.verticalCenter: parent.verticalCenter
+            anchors.margins: 12
+            wrapMode: Text.WordWrap
+            text: page.problem
+            color: Theme.warn; font.family: Theme.fontFamily; font.pixelSize: Theme.fontS
+        }
+    }
+
     Flickable {
         id: flick
-        anchors.fill: parent
+        anchors.left: parent.left; anchors.right: parent.right; anchors.bottom: parent.bottom
+        anchors.top: banner.visible ? banner.bottom : parent.top
         anchors.margins: 20
         anchors.bottomMargin: bar.height + 30
         contentHeight: row.implicitHeight

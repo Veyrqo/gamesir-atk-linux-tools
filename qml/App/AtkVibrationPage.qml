@@ -1,14 +1,13 @@
 import QtQuick
 import QtQuick.Layouts
 
-// ATK Axe Pro vibration: strength of the pad's two motors and the auto power off
-// time, laid out like VibrationPage. Every edit stages the whole "motor" group
-// (atk.stageGroup) and lands on Save. motor3/motor4 are kept as read.
+// ATK Axe Pro vibration: strength of the pad's two motors, laid out like
+// VibrationPage, with rumble tests (kernel force feedback, nothing written).
+// Every edit stages the whole "motor" group (atk.stageGroup) and lands on Save;
+// motor3/motor4 are kept as read. Auto power off lives on the Lights tab.
 Item {
     id: page
     readonly property var motor: (atk.effective || {}).motor || ({})
-    readonly property var padMotor: (atk.settings || {}).motor || ({})
-    readonly property var offOptions: [1, 3, 5, 10, 15]     // minutes, as in the official UI
 
     // official UI: percent on screen, round(pct * 2.55) stored (0..255)
     function pct(raw) { return Math.round((raw || 0) / 2.55) }
@@ -62,6 +61,7 @@ Item {
                     id: leftSlider; width: parent.width; from: 0; to: 100
                     onMoved: function(value) { page.stage("motor1", Math.round(value * 2.55)) }
                 }
+                PillButton { label: qsTranslate("UI", "Test left motor"); onClicked: atk.rumbleTest(100, 0) }
                 Row {
                     width: parent.width
                     Text { text: qsTranslate("UI", "Right"); color: Theme.textDim
@@ -74,33 +74,16 @@ Item {
                     id: rightSlider; width: parent.width; from: 0; to: 100
                     onMoved: function(value) { page.stage("motor2", Math.round(value * 2.55)) }
                 }
+                PillButton { label: qsTranslate("UI", "Test right motor"); onClicked: atk.rumbleTest(0, 100) }
                 // motor1 = Left / motor2 = Right is a guess, not yet checked on the pad.
                 Text {
                     width: parent.width; wrapMode: Text.WordWrap
-                    text: qsTranslate("UI", "The pad has two motors. Which one is left and which is right is not verified yet.")
+                    text: qsTranslate("UI", "The pad has two motors. Which one is left and which is right is not verified yet. The tests use the strength saved on the pad: at 0% it does not rumble.")
                     color: Theme.textDim; font.family: Theme.fontFamily; font.pixelSize: Theme.fontS
                 }
+                PillButton { label: qsTranslate("UI", "Test both motors"); onClicked: atk.rumbleTest(100, 100) }
             }
 
-            Card {
-                title: qsTranslate("UI", "Auto power off"); Layout.fillWidth: true
-                Flow {
-                    width: parent.width; spacing: 8
-                    Repeater {
-                        // the pad's own value gets an extra pill if it isn't one of the options
-                        model: page.padMotor.autoShutdownTime !== undefined
-                               && page.offOptions.indexOf(page.padMotor.autoShutdownTime) < 0
-                               ? page.offOptions.concat([page.padMotor.autoShutdownTime])
-                               : page.offOptions
-                        PillButton {
-                            required property var modelData
-                            label: qsTranslate("UI", "%1 min").arg(modelData)
-                            highlight: page.motor.autoShutdownTime === modelData
-                            onClicked: page.stage("autoShutdownTime", modelData)
-                        }
-                    }
-                }
-            }
         }
         Item { Layout.fillHeight: true }
     }

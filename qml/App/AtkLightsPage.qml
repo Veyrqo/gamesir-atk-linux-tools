@@ -143,6 +143,40 @@ Item {
                             }
                         }
                     }
+
+                    // Auto power off, as on the controller's Lights page "Power" card.
+                    // The pad keeps it in its motor group, so this stages "motor".
+                    Card {
+                        id: powerCard
+                        Layout.fillWidth: true
+                        title: qsTranslate("UI", "Power")
+                        readonly property var motor: (atk.effective || {}).motor || ({})
+                        readonly property var padValue: ((atk.settings || {}).motor || {}).autoShutdownTime
+                        readonly property var options: [1, 3, 5, 10, 15]     // minutes, as in ATK HUB
+                        Text {
+                            text: qsTranslate("UI", "Auto power off")
+                            color: Theme.textDim; font.family: Theme.fontFamily; font.pixelSize: Theme.fontS
+                        }
+                        Flow {
+                            width: powerCard.width - 2 * Theme.pad; spacing: 8
+                            Repeater {
+                                // the pad's own value gets a pill too if it isn't an option
+                                model: powerCard.padValue !== undefined && powerCard.options.indexOf(powerCard.padValue) < 0
+                                       ? powerCard.options.concat([powerCard.padValue]) : powerCard.options
+                                PillButton {
+                                    required property var modelData
+                                    label: qsTranslate("UI", "%1 min").arg(modelData)
+                                    highlight: powerCard.motor.autoShutdownTime === modelData
+                                    onClicked: {
+                                        if (powerCard.motor.motor1 === undefined) return
+                                        var m = JSON.parse(JSON.stringify(powerCard.motor))
+                                        m.autoShutdownTime = modelData
+                                        atk.stageGroup("motor", m)
+                                    }
+                                }
+                            }
+                        }
+                    }
                 }
             }
         }

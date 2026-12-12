@@ -27,6 +27,7 @@ from vendors.atk import device
 from vendors.atk import keylinker as kl
 from vendors.atk import macro_feature as mf
 from vendors.atk import remap_turbo as rt
+from vendors.atk import rumble
 
 
 class AtkFeed(QObject):
@@ -463,6 +464,22 @@ class AtkBridge(QObject):
         if snap != self._shown:
             self._shown = snap
             self.inputChanged.emit()
+
+    @Slot(int, int)
+    def rumbleTest(self, strong_pct, weak_pct):
+        """Rumble the pad once through the kernel (nothing is written to it).
+        It only rumbles if the pad's own motor strength is above 0."""
+        node = kl.find_input_node()
+        if node is None:
+            return
+
+        def work():
+            try:
+                rumble.rumble(node, max(0, min(100, strong_pct)) * 655,
+                              max(0, min(100, weak_pct)) * 655, 600)
+            except OSError:
+                pass
+        threading.Thread(target=work, daemon=True).start()
 
     @Property(QObject, constant=True)
     def feed(self):
