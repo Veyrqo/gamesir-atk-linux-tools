@@ -214,6 +214,13 @@ Item {
                     text: qsTranslate("UI", "Press a button on the pad to find it in the list.")
                     color: Theme.textFaint; font.family: Theme.fontFamily; font.pixelSize: Theme.fontS
                 }
+                // Measured: the Share button sends nothing to the PC (no evdev key, no
+                // HID report) in PC / XInput mode, and the pad's remap list lacks it.
+                Text {
+                    width: listCard.width - 2 * Theme.pad; wrapMode: Text.WordWrap
+                    text: qsTranslate("UI", "Share isn't listed: this pad sends nothing to the PC when it is pressed, so it can't be shown or remapped.")
+                    color: Theme.textFaint; font.family: Theme.fontFamily; font.pixelSize: Theme.fontS
+                }
             }
 
             // -------- CENTRE: the controller, like the Buttons page --------

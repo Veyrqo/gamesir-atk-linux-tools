@@ -64,6 +64,8 @@ recognise the packet format.
 - The pad does not report back-paddle presses on their own. A paddle lights up
   in the live view whenever its bound button is pressed, so it also lights up
   when you press that button itself.
+- The Share button sends nothing to the PC in PC (XInput) mode, and the pad's
+  remap list doesn't include it, so it can't be shown or remapped.
 - Which motor is left and which is right is not verified.
 - Only the 2.4 GHz receiver is supported. Wired mode and the non-Pro Axe have
   not been tried.
