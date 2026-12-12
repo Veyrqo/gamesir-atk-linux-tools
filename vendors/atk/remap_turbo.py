@@ -57,11 +57,10 @@ Replies (offsets into the joined data, i.e. data[0] = page 0 byte 5)
         data[6..8]   24-bit little-endian bit list, struct +16
         data[9..12]  not read (written as 88, 2, 88, 2)
     The UI's per-key "continuous hit" switch writes autoStateList[index]; the
-    renderer object has turboStateList and autoStateList. UNVERIFIED which
-    struct list is which: assumed +0 = turboStateList ('turbo'), +16 =
-    autoStateList ('auto'), following the declaration-style order the UI
-    uses ([...turboStateList, ...autoStateList]). A live read after toggling
-    one key in the HUB settles it.
+    renderer object has turboStateList and autoStateList. +0 = turboStateList
+    ('turbo': repeats while the key is held), +16 = autoStateList ('auto':
+    one press starts repeating, the next press stops it) - confirmed on the
+    Axe Pro by its owner, 2026-12-12.
 
 Write header (writeBasicData IL 10a8..112f), as in sticks.py:
     [op, (bit7_5 << 5) | len, (bit7 << 7) | (index << 3) | low, rnd]

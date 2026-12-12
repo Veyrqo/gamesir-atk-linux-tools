@@ -5,7 +5,8 @@ import QtQuick.Layouts
 // buttons on the left (pressing one on the pad lights it up), the target for the
 // selected one on the right, then its turbo flags and the shared turbo speed.
 // Edits stage the whole "remap" / "turbo" group and land on Save.
-// UNVERIFIED (see vendors/atk): which turbo list is "turbo" and which "auto".
+// Turbo repeats a key while it is held; Auto turbo starts repeating on one press
+// and stops on the next (both confirmed on the pad).
 // The four back paddles follow the front keys: on the ATK they are macro slots,
 // so assigning one stages a one-step "while held" macro holding that key.
 Item {
@@ -295,15 +296,25 @@ Item {
                     title: qsTranslate("UI", "Turbo — ") + page.keyName(page.selCode)
                     Layout.fillWidth: true
                     Repeater {
-                        model: [{ field: "turbo", label: qsTranslate("UI", "Turbo") },
-                                { field: "auto", label: qsTranslate("UI", "Auto turbo") }]
+                        model: [{ field: "turbo", label: qsTranslate("UI", "Turbo"),
+                                  hint: qsTranslate("UI", "Repeats the button while you hold it.") },
+                                { field: "auto", label: qsTranslate("UI", "Auto turbo"),
+                                  hint: qsTranslate("UI", "One press starts repeating, the next press stops it.") }]
                         delegate: RowLayout {
                             id: trow
                             required property var modelData
                             width: turboCard.width - 2 * Theme.pad
-                            Text {
-                                text: trow.modelData.label; Layout.fillWidth: true
-                                color: Theme.text; font.family: Theme.fontFamily; font.pixelSize: Theme.fontM
+                            Column {
+                                Layout.fillWidth: true
+                                Text {
+                                    text: trow.modelData.label
+                                    color: Theme.text; font.family: Theme.fontFamily; font.pixelSize: Theme.fontM
+                                }
+                                Text {
+                                    width: parent.width; wrapMode: Text.WordWrap
+                                    text: trow.modelData.hint
+                                    color: Theme.textFaint; font.family: Theme.fontFamily; font.pixelSize: Theme.fontS
+                                }
                             }
                             ToggleSwitch {
                                 checked: page.turboBit(trow.modelData.field, page.sel)
