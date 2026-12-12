@@ -137,6 +137,19 @@ class ApplyGroupTest(unittest.TestCase):
         with self.assertRaises(device.AtkError):
             device._send_write(s, bytes([0xB1, 6, 0, 0, 0, 0]))
 
+    def test_every_group_reads_and_builds_valid_write_packets(self):
+        for name in ('sticks', 'triggers', 'motor', 'lights', 'remap', 'turbo',
+                     'macro:0', 'macro:6'):
+            read, packets, project = device.group_ops(name)
+            value = read(FakeSession())
+            self.assertIsNotNone(value, name)
+            project(value)                          # must accept what read returns
+            pkts = packets(value, kl.Sequence())
+            self.assertTrue(pkts, name)
+            for plain in pkts:
+                self.assertIn(plain[0], device.WRITE_OPS, name)
+                self.assertEqual(kl.crc8(plain[:-1]), plain[-1], name)
+
 
 if __name__ == '__main__':
     unittest.main()

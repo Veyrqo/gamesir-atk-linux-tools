@@ -86,6 +86,50 @@ class AtkBridgeTest(unittest.TestCase):
         b.discardConfig()
         self.assertEqual(b.pendingCount, 0)
 
+    def test_stage_group_counts_cancels_and_overlays_macros(self):
+        b = AtkBridge(start=False)
+        motor = {'motor1': 0, 'motor2': 0, 'motor3': 0, 'motor4': 0, 'autoShutdownTime': 5}
+        macro = {'macro_index': 6, 'cycle_time': 200, 'burst_mode': 0,
+                 'steps': [{'states': [0, 1], 'time': 200}]}
+        b._settings = {'motor': dict(motor), 'macros': {'6': macro}}
+        b.stageGroup('motor', dict(motor, motor1=153.0, autoShutdownTime=10.0))  # QML floats
+        self.assertEqual(b.pendingCount, 2)
+        self.assertEqual(b.effective['motor']['motor1'], 153)
+        self.assertIsInstance(b._staged['motor']['motor1'], int)
+        b.stageGroup('macro:6', dict(macro, burst_mode=1))
+        self.assertEqual(b.pendingCount, 3)
+        self.assertEqual(b.effective['macros']['6']['burst_mode'], 1)
+        b.stageGroup('motor', dict(motor))                      # back to the pad's value
+        self.assertEqual(b.pendingCount, 1)
+        b.stageGroup('macro:3', macro)                          # no such slot: ignored
+        b.stageGroup('feature', {})                             # not editable: ignored
+        self.assertEqual(b.pendingCount, 1)
+        self.assertEqual(b.keyNames['5'], 'LB')
+        self.assertEqual(b.frontKeys[:4], [1, 2, 3, 4])
+
+    def test_stage_group_accepts_a_js_value_from_qml(self):
+        # QML hands a JS array/object to a 'QVariant' slot as a QJSValue
+        from PySide6.QtQml import QJSEngine
+        eng = QJSEngine()
+        b = AtkBridge(start=False)
+        motor = {'motor1': 0, 'motor2': 0, 'motor3': 0, 'motor4': 0, 'autoShutdownTime': 5}
+        b._settings = {'motor': dict(motor)}
+        js = eng.evaluate('({motor1: 153, motor2: 0, motor3: 0, motor4: 0, autoShutdownTime: 10})')
+        b.stageGroup('motor', js)
+        self.assertEqual(b.pendingCount, 2)
+        self.assertEqual(b._staged['motor']['motor1'], 153)
+        self.assertIsInstance(b._staged['motor'], dict)
+
+    def test_effective_is_renotified_when_settings_arrive(self):
+        # pages bind atk.effective (notify: pendingChanged); a fresh read must
+        # refresh it, or a page created before the read keeps showing nothing
+        b = AtkBridge(start=False)
+        seen = []
+        b.pendingChanged.connect(lambda: seen.append(1))
+        b._on_settings({'motor': {'motor1': 0}}, '')
+        self.assertTrue(seen)
+        self.assertEqual(b.effective['motor']['motor1'], 0)
+
 
 if __name__ == '__main__':
     unittest.main()

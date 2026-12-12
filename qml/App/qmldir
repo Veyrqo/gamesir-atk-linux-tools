@@ -17,8 +17,12 @@ KeyGrid 1.0 KeyGrid.qml
 MousePendingBar 1.0 MousePendingBar.qml
 MouseConnectState 1.0 MouseConnectState.qml
 AtkPage 1.0 AtkPage.qml
-AtkSettingsPage 1.0 AtkSettingsPage.qml
 AtkAxisPage 1.0 AtkAxisPage.qml
+AtkSaveBar 1.0 AtkSaveBar.qml
+AtkVibrationPage 1.0 AtkVibrationPage.qml
+AtkLightsPage 1.0 AtkLightsPage.qml
+AtkRebindsPage 1.0 AtkRebindsPage.qml
+AtkMacrosPage 1.0 AtkMacrosPage.qml
 AccentSlider 1.0 AccentSlider.qml
 ToggleSwitch 1.0 ToggleSwitch.qml
 ColorPicker 1.0 ColorPicker.qml

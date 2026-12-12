@@ -974,11 +974,10 @@ Window {
                   visible: win.tabs[win.currentTab] === "Sticks" || win.tabs[win.currentTab] === "Triggers"
                   isStick: win.tabs[win.currentTab] !== "Triggers"
               }
-              AtkSettingsPage {
-                  anchors.fill: parent
-                  visible: ["Status", "Sticks", "Triggers"].indexOf(win.tabs[win.currentTab]) < 0
-                  section: win.tabs[win.currentTab] || ""
-              }
+              AtkVibrationPage { anchors.fill: parent; visible: win.tabs[win.currentTab] === "Vibration" }
+              AtkLightsPage { anchors.fill: parent; visible: win.tabs[win.currentTab] === "Lights" }
+              AtkRebindsPage { anchors.fill: parent; visible: win.tabs[win.currentTab] === "Rebinds" }
+              AtkMacrosPage { anchors.fill: parent; visible: win.tabs[win.currentTab] === "Macros" }
           }
         }
     }

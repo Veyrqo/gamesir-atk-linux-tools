@@ -121,13 +121,93 @@ def _axis_projection(value, flags):
     return {side: [value[side][f] for f in sticks.BYTE_FIELDS + flags] for side in sticks.SIDES}
 
 
+def _read_motor(s):
+    return vl.parse_motor(s.transact(vl.read_motor_packet(s.seq.next())))
+
+
+def _read_lights(s):
+    pages = _paged(s, lambda p: vl.read_lamplight_packet(p, s.seq.next()), vl.lamplight_page_count)
+    return vl.parse_lamplight(vl.join_lamplight_pages(pages))
+
+
+def _rt_read(s, build):
+    return rt.join_pages(_paged(s, lambda p: build(p, s.seq.next()),
+                                lambda first: rt.page_count(rt.data_length(first))))
+
+
+def _read_remap(s):
+    return rt.parse_after_keys(_rt_read(s, rt.after_keys_request))
+
+
+def _read_turbo(s):
+    return rt.parse_turbo(_rt_read(s, rt.turbo_request))
+
+
+def _read_macro_keys(s):
+    return mf.parse_key_list(mf.join_pages(_paged(
+        s, lambda p: mf.support_macro_list_request(s.seq.next(), p),
+        lambda first: mf.page_count(first))))
+
+
+def _read_macro(s, slot, keys=None):
+    keys = tuple(keys or _read_macro_keys(s))
+    pages = _paged(s, lambda p: mf.macro_request(s.seq.next(), slot, p),
+                   lambda first: mf.page_count(first, macro=True))
+    return mf.parse_macro(mf.join_pages(pages), slot, keys)
+
+
+def _motor_projection(v):
+    return [v[f'motor{i}'] for i in range(1, 5)] + [v['autoShutdownTime']]
+
+
+def _light_projection(v):
+    # the read keeps 12 bits of breathSpeed; compare what survives a read
+    return [[d['r'], d['g'], d['b'], d['breathSwitch'], d['breathSpeed'] & 0x0FFF, d['brightness']]
+            for d in v]
+
+
+def _turbo_projection(v):
+    return [v['speed_ms'] // 10, list(v['turbo'])[:24], list(v['auto'])[:24]]
+
+
+def _macro_projection(v):
+    return [v['cycle_time'] // 5, v['burst_mode'],
+            [[list(st['states']), st['time'] // 5] for st in v['steps']]]
+
+
+def _macro_group(slot):
+    keys_cache = {}
+
+    def read(s):
+        if 'keys' not in keys_cache:
+            keys_cache['keys'] = tuple(_read_macro_keys(s))
+        return _read_macro(s, slot, keys_cache['keys'])
+
+    def packets(value, seq):
+        return mf.macro_write_packets(dict(value, macro_index=slot), seq, keys_cache['keys'])
+    return read, packets, _macro_projection
+
+
 # group -> (read(session), write packets(value, seq), projection(value))
 GROUPS = {
     'sticks': (_read_sticks, sticks.write_rocker_packets,
                lambda v: _axis_projection(v, sticks.FLAG_FIELDS)),
     'triggers': (_read_triggers, sticks.write_trigger_packets,
                  lambda v: _axis_projection(v, ('exchange',))),
+    'motor': (_read_motor, vl.write_motor_packets, _motor_projection),
+    'lights': (_read_lights, vl.write_lamplight_packets, _light_projection),
+    'remap': (_read_remap, rt.key_change_packets, list),
+    'turbo': (_read_turbo,
+              lambda v, seq: [rt.turbo_packet(v['speed_ms'], v['turbo'], v['auto'], seq)],
+              _turbo_projection),
 }
+
+
+def group_ops(name):
+    """(read, packets, projection) for a group name; 'macro:N' is slot N."""
+    if name.startswith('macro:'):
+        return _macro_group(int(name.split(':', 1)[1]))
+    return GROUPS[name]
 
 
 def _send_write(s, plain):
@@ -160,7 +240,7 @@ def apply_group(s, group, new, recovery_dir, write_packet=None):
     """Write one settings group, verified: snapshot to a recovery file, write,
     read back (retry once), and on failure write the snapshot back.
     Returns (ok, message). `write_packet` is injectable for tests."""
-    read, packets, project = GROUPS[group]
+    read, packets, project = group_ops(group)
     send = write_packet or (lambda plain: _send_write(s, plain))
     old = read(s)
     path = _save_recovery(recovery_dir, group, old)

@@ -57,6 +57,9 @@ class AtkBridge(QObject):
         self._apply_status = ''
         self._applying = False
         self._applyDone.connect(self._on_apply)
+        # `effective` / `pendingCount` depend on the settings too: refresh them
+        # whenever the settings change (read, re-read, unplug)
+        self.settingsChanged.connect(self.pendingChanged)
         self._probeDone.connect(self._on_probe)
         self._settingsDone.connect(self._on_settings)
         self._input = kl.new_input_state()       # written by the reader thread
@@ -203,13 +206,68 @@ class AtkBridge(QObject):
         return self._settings
 
     # ------------------------------------------------------ staged edits / Save
-    EDITABLE = ('sticks', 'triggers')
+    EDITABLE = ('sticks', 'triggers', 'motor', 'lights', 'remap', 'turbo')
+
+    def _base(self, group):
+        """The pad's value of a group ('macro:N' is macro slot N), or None."""
+        if group.startswith('macro:'):
+            return (self._settings.get('macros') or {}).get(group.split(':', 1)[1])
+        return self._settings.get(group) if group in self.EDITABLE else None
+
+    @staticmethod
+    def _norm(v):
+        """QML numbers arrive as floats: whole ones back to int, recursively."""
+        if isinstance(v, dict):
+            return {k: AtkBridge._norm(x) for k, x in v.items()}
+        if isinstance(v, (list, tuple)):
+            return [AtkBridge._norm(x) for x in v]
+        if isinstance(v, float) and v.is_integer():
+            return int(v)
+        return v
+
+    @staticmethod
+    def _diff(a, b):
+        """How many leaf values differ between two nested values."""
+        if isinstance(a, dict) and isinstance(b, dict):
+            return sum(AtkBridge._diff(a.get(k), b.get(k)) for k in set(a) | set(b))
+        if isinstance(a, list) and isinstance(b, list):
+            n = sum(AtkBridge._diff(x, y) for x, y in zip(a, b))
+            return n + abs(len(a) - len(b))
+        return 0 if a == b else 1
+
+    @Slot(str, 'QVariant')
+    def stageGroup(self, group, value):
+        """Stage a whole edited group (vibration, lights, remap, turbo, macro:N).
+        A value equal to the pad's cancels the staged edit."""
+        if hasattr(value, 'toVariant'):     # a JS array/object from QML arrives as QJSValue
+            value = value.toVariant()
+        base = self._base(group)
+        if base is None or value is None:
+            return
+        new = self._norm(value)
+        if self._diff(new, base) == 0:
+            self._staged.pop(group, None)
+        else:
+            self._staged[group] = new
+        self.pendingChanged.emit()
+
+    @Property('QVariantMap', constant=True)
+    def keyNames(self):
+        """str(button code) -> name, one table for every ATK page."""
+        names = {str(c): n for c, n in mf.KEY_NAMES.items()}
+        names.update({str(c): n for c, n in rt.BUTTONS.items()})
+        return names
+
+    @Property('QVariantList', constant=True)
+    def frontKeys(self):
+        """Button codes in remap / turbo order (index i = remap slot / turbo bit i)."""
+        return list(rt.FRONT_KEYS)
 
     @Slot(str, str, str, int)
     def setAxis(self, group, side, field, value):
         """Stage one stick/trigger field; a value equal to the pad's cancels it."""
         base = self._settings.get(group)
-        if group not in self.EDITABLE or not base or side not in base or field not in base[side]:
+        if group not in ('sticks', 'triggers') or not base or side not in base or field not in base[side]:
             return
         new = self._staged.get(group) or {k: dict(v) for k, v in base.items()}
         new[side][field] = max(0, min(255, int(value)))
@@ -223,17 +281,18 @@ class AtkBridge(QObject):
     def effective(self):
         """The settings as they will be after Save (staged edits overlaid)."""
         out = dict(self._settings)
-        out.update(self._staged)
+        macros = dict(out.get('macros') or {})
+        for group, value in self._staged.items():
+            if group.startswith('macro:'):
+                macros[group.split(':', 1)[1]] = value
+            else:
+                out[group] = value
+        out['macros'] = macros
         return out
 
     @Property(int, notify=pendingChanged)
     def pendingCount(self):
-        n = 0
-        for group, new in self._staged.items():
-            base = self._settings.get(group, {})
-            n += sum(1 for side in new for f in new[side]
-                     if base.get(side, {}).get(f) != new[side][f])
-        return n
+        return sum(self._diff(new, self._base(group)) for group, new in self._staged.items())
 
     @Slot()
     def discardConfig(self):
