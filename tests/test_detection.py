@@ -38,6 +38,14 @@ class DetectionTests(unittest.TestCase):
         self.assertIs(profiles.detect_one(0x1022, 'GameSir-G7 Pro'), profiles.G7_NATIVE)
         self.assertEqual(profiles.G7_NATIVE.write_style, 'none')
 
+    def test_8k_dongle_idle_id_with_live_pad_is_docked(self):
+        def label(pid, live):
+            with patch.object(reader, '_probe_live', return_value=live):
+                return reader._label(dict(controller('8k', pid, 'Gamepad'), port='6-6', bcd=0x0139))
+        self.assertTrue(label(0x0575, True)['docked'])       # pad charging in the dock
+        self.assertFalse(label(0x0575, False)['docked'])     # empty dongle: pad off
+        self.assertFalse(label(0x10c6, True)['docked'])      # pad out of the dock
+
     def test_wuchang_1000hz_receiver_is_named_not_configured(self):
         self.assertIs(profiles.detect_one(0x10a9, 'GameSir-G7 Pro'), profiles.G7_PRO_LOCKED)
         self.assertEqual(profiles.G7_PRO_LOCKED.write_style, 'none')

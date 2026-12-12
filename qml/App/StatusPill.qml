@@ -14,10 +14,12 @@ Row {
         Rectangle {
             width: 9; height: 9; radius: 5
             anchors.verticalCenter: parent.verticalCenter
-            color: bridge.connected ? Theme.ok : Theme.textFaint
+            color: !bridge.connected ? Theme.textFaint : bridge.selectedDocked ? Theme.warn : Theme.ok
         }
         Text {
-            text: bridge.connected ? qsTranslate("UI", "Connected") : qsTranslate("UI", "Searching…")
+            text: !bridge.connected ? qsTranslate("UI", "Searching…")
+                  : bridge.selectedDocked ? qsTranslate("UI", "In dock")
+                  : qsTranslate("UI", "Connected")
             color: Theme.textDim
             font.family: Theme.fontFamily; font.pixelSize: Theme.fontS
             anchors.verticalCenter: parent.verticalCenter

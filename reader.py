@@ -155,9 +155,14 @@ def _label(ctrl):
     name = prof.short if prof else 'Unknown'
     if prof is profiles.G7_PRO and g7pro.is_candidate(ctrl['pid'], ctrl.get('product')):
         name += ' (untested edition)'
+    live = _probe_live(ctrl, prof)
     return {'id': ctrl['id'], 'name': name,
             'port': ctrl['port'], 'pid': ctrl['pid'],
-            'live': _probe_live(ctrl, prof),
+            'live': live,
+            # 8K in its charging dock: the dongle drops back to its idle id
+            # (0x0575) while the pad keeps streaming status, but config reads
+            # go unanswered until it leaves the dock
+            'docked': live and prof is profiles.G7_8K and ctrl['pid'] == 0x0575,
             'wired': _is_wired(prof, ctrl['pid'], bcd)}
 
 

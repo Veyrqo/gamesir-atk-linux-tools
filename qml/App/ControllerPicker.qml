@@ -141,13 +141,13 @@ Item {
                         Text {
                             anchors.verticalCenter: parent.verticalCenter
                             text: root.displayFor(modelData)
-                            opacity: modelData.live ? 1 : 0.6
+                            opacity: modelData.live && !modelData.docked ? 1 : 0.6
                             color: parent.parent.sel ? Theme.textOnAccent : Theme.text
                             font.family: Theme.fontFamily; font.pixelSize: Theme.fontM
                         }
                         Text {
                             anchors.verticalCenter: parent.verticalCenter
-                            visible: !modelData.live
+                            visible: !modelData.live || !!modelData.docked
                             text: "— " + modelData.status
                             color: parent.parent.sel ? Theme.textOnAccent : Theme.warn
                             opacity: parent.parent.sel ? 0.9 : 1

@@ -375,9 +375,10 @@ class GamesirBridge(QObject):
             self._status_sig = sig
             self.statusChanged.emit()
 
-        # live/wired are part of the signature: a pad powering on or off changes
-        # only those, and the picker must repaint its status + icon when it does.
-        csig = (tuple((c['id'], c['name'], c.get('live'), c.get('wired'))
+        # live/wired/docked are part of the signature: a pad powering on or off
+        # (or leaving the dock) changes only those, and the picker must repaint
+        # its status + icon when it does.
+        csig = (tuple((c['id'], c['name'], c.get('live'), c.get('wired'), c.get('docked'))
                       for c in state['controllers']),
                 state['selected'])
         if csig != self._controllers_sig:
@@ -1607,11 +1608,19 @@ class GamesirBridge(QObject):
             n = sum(1 for j in range(i + 1) if clist[j]['name'] == c['name'])
             label = f"{c['name']} #{n}" if dup else c['name']
             live = bool(c.get('live'))
+            docked = bool(c.get('docked'))
             out.append({'id': c['id'], 'name': c['name'],
                         'port': c['port'], 'label': label,
-                        'live': live, 'wired': c.get('wired'),
-                        'status': 'Connected' if live else 'No controller'})
+                        'live': live, 'docked': docked, 'wired': c.get('wired'),
+                        'status': 'In dock' if docked
+                                  else 'Connected' if live else 'No controller'})
         return out
+
+    @Property(bool, notify=controllersChanged)
+    def selectedDocked(self):
+        """The driven controller sits in its charging dock (see reader._label)."""
+        sel = state['selected']
+        return any(c['id'] == sel and c.get('docked') for c in state['controllers'])
 
     @Property(str, notify=controllersChanged)
     def selectedController(self):
