@@ -305,7 +305,8 @@ dongle `3537:109c`. On the other controllers, use the Start / pause mode control
 
 Some controllers fail Linux's very first setup request in XInput mode and fall
 back to another mode within a second. In `dmesg` it reads
-`can't set config #1, error -71` (on the G7 Pro 8K receiver, `error -110`), then
+`can't set config #1, error -71` (on the G7 Pro 8K receiver, `error -110`; on
+the G7 Pro Shadow Ember, `can't read configurations, error -110`), then
 the controller reappears under a different ID. Known so far:
 
 | Controller | XInput ID that fails | Falls back to |
@@ -313,6 +314,7 @@ the controller reappears under a different ID. Known so far:
 | G7 Pro 8K PC, newer plain black units (wired) | `3537:1034` | `3537:10b8` |
 | G7 Pro 8K PC, newer plain black units (receiver) | `3537:1035` | `3537:10b8` |
 | G7 SE, firmware 6.64 | `3537:10a0` | `3537:1082` |
+| G7 Pro Shadow Ember, pad firmware 2.55 (wired) | `3537:109b` | `3537:1022` |
 
 A kernel setting fixes it by making that first request the way Windows does. To
 try it until the next reboot:
@@ -395,6 +397,29 @@ Controller plugin** reading the joystick evdev node directly. Fixes, best first:
 - **In-app "Stop mouse mode" toggle** — a desktop-agnostic fallback that takes an
   exclusive grab on the joystick node. While it's on, evdev games (Steam/SDL)
   won't see the pad either, so prefer the plugin toggle on KDE.
+
+### Games lag more and more at poll rates above 1000 Hz (Proton)
+
+Some pads can report up to 8000 times a second: the G7 Pro 8K PC and the
+Tarantula Pro 8K. Native Linux games handle that fine. Games running through
+**Proton or Wine** can fall further and further behind while the sticks move:
+first a fraction of a second, then several seconds, as if replaying old input.
+
+It isn't the controller or Linux. Wine's controller driver passes every report
+on one at a time, through a queue with no limit, and nothing drops the old ones.
+Next to a running game it can't keep up with a fast pad, so the queue grows. We
+measured it in a Proton game (#21): at 8000 Hz with a stick moving, the delay
+grew from 0.35 s to 12 s within 25 seconds. At 1000 Hz it stayed around 1 ms.
+Sticks at rest barely add anything, because Linux only passes on changes, so
+it's worst with zero deadzone or a stick that never settles.
+
+- **For Proton and Wine games, use 1000 Hz or lower.** Set it in the **Poll
+  rate** menu, then Save. Higher rates are fine for native games.
+- There's no Proton setting that avoids it today: turning off Wine's SDL input
+  makes the game lose the controller instead.
+- It's reported to Proton as
+  [ValveSoftware/Proton#10482](https://github.com/ValveSoftware/Proton/issues/10482);
+  follow it there for a fix.
 
 ### Backups ended up in /root
 

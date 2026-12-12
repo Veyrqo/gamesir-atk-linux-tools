@@ -8,6 +8,18 @@ curated, user-facing summary; the complete history is in git. Format loosely fol
 ## [Unreleased]
 
 ### Added
+- **A note when the poll rate is above 1000 Hz**: Proton and Wine games can fall
+  further and further behind at those rates while the sticks move, because
+  Wine passes on every controller report one by one. Native games are fine.
+  "Got it" hides the note for good. The Manual's Troubleshooting has the
+  details. Thanks to [@thegodworm](https://github.com/thegodworm),
+  [@DersonB](https://github.com/DersonB), [@pbarcadia](https://github.com/pbarcadia)
+  and [@jyehughes](https://github.com/jyehughes) for narrowing it down (#21).
+- **Newer Tarantula Pro 8K units**, the green MenaRD edition among them, which use
+  `3537:10ff` in PC mode. They answer the same questions with the same settings
+  layout as the `103d`. Thanks to [@skeleporter](https://github.com/skeleporter),
+  [@Edgar-Egg](https://github.com/Edgar-Egg) and
+  [@jyehughes](https://github.com/jyehughes) (#73).
 - **GameSir Super Nova** on its 2.4 GHz dongle (`3537:103e`, PC mode): button
   remaps, vibration strength with a test pulse, stick and trigger deadzones, and
   the battery level (or "Charging") in the status bar. Every save writes whole
@@ -28,6 +40,19 @@ curated, user-facing summary; the complete history is in git. Format loosely fol
   `0xe7` (#87). Setting Shift and editing the shift layer aren't supported yet.
 
 ### Fixed
+- **"Charging" on the G7 Pro 8K PC Aimlabs edition.** Its pad flags charging in a
+  different byte from the Nioh's, so the status bar never showed it. Deadband
+  now reads both. Found by [@Veyrqo](https://github.com/Veyrqo) (#89).
+- **G7 Pro Save no longer loses edits.** If the controller wasn't open for
+  configuration, Save cleared your edits without a message, and the editor showed
+  them as saved. A write that failed partway reported only the writes before it.
+  Now Save refuses with the reason, and every edit that didn't reach the pad
+  stays staged so you can Save again. Found by
+  [@Marcio2AA](https://github.com/Marcio2AA) (#88).
+- A G7 Pro in a game mode without a settings channel (firmware 2.55's
+  `6700`/`6701`, which still call themselves "GameSir-G7 Pro") is no longer
+  tried as an untested edition. That loop claimed it, waited, let go and tried
+  again every few seconds, kicking you out of the editor (#88).
 - `deadband --doctor --probe` could report "no reply" from controllers that
   answer late while streaming input fast, like the Tarantula Pro 8K, or file an
   answer under the wrong question. Each answer is now matched to its question,

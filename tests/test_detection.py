@@ -189,6 +189,10 @@ class DetectionTests(unittest.TestCase):
         self.assertIs(profiles.detect_one(0x103d, 'GameSir-Tarantula Pro'), profiles.TARANTULA_PRO_8K)
         self.assertIn(0x103d, profiles.TARANTULA_PRO_8K.usb_products)
         self.assertIn(0x103d, profiles.TARANTULA_PRO_8K.wired_products)
+        # newer units / MenaRD edition (#73), with the PC-mode product string
+        self.assertIs(profiles.detect_one(0x10ff, 'Xbox 360 Controller for Windows'),
+                      profiles.TARANTULA_PRO_8K)
+        self.assertIn(0x10ff, profiles.TARANTULA_PRO_8K.wired_products)
         self.assertNotIn(0x103c, profiles.TARANTULA_PRO_8K.usb_products)
         self.assertFalse(profiles.TARANTULA_PRO_8K.has_battery)
 
@@ -214,6 +218,27 @@ class DetectionTests(unittest.TestCase):
             self.assertFalse(parsed['r5'])
             self.assertEqual(parsed['battery'], 0)
             self.assertFalse(parsed['charging'])
+        finally:
+            profiles.set_active(old_prof)
+
+    def test_8k_charging_flag_in_byte_30_or_35(self):
+        """#89: the Aimlabs 8K flags charging only in byte 30 bit 4; the Nioh
+        sets byte 35 too. The Cyclone 2 keeps reading byte 35 alone."""
+        from vendors.gamesir.enhanced import parse_enhanced
+        old_prof = profiles.active() if profiles.is_recognized() else None
+
+        def charging(prof, b30, b35):
+            profiles.set_active(prof)
+            pkt = [0] * 64
+            pkt[0], pkt[5], pkt[30], pkt[35], pkt[36] = 0x12, 0x0f, b30, b35, 96
+            return parse_enhanced(pkt)['charging']
+        try:
+            self.assertTrue(charging(profiles.G7_8K, 0x1b, 0))     # Aimlabs, charging
+            self.assertFalse(charging(profiles.G7_8K, 0x0a, 0))    # Aimlabs, battery
+            self.assertTrue(charging(profiles.G7_8K, 0x1a, 1))     # Nioh, docked
+            self.assertFalse(charging(profiles.G7_8K, 0x0a, 0))    # Nioh, lifted
+            self.assertFalse(charging(profiles.CYCLONE, 0x1b, 0))  # unchanged
+            self.assertTrue(charging(profiles.CYCLONE, 0x00, 1))
         finally:
             profiles.set_active(old_prof)
 
