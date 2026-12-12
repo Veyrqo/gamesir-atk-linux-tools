@@ -6,9 +6,8 @@
 
 > This is a fork of **[Deadband](https://github.com/broroeror/gamesir-linux-tools)**
 > by broroeror. It adds the **ATK Axe Pro** controller and a few fixes for the
-> **GameSir G7 Pro 8K PC (Aimlabs Edition)**. It is based on upstream Deadband
-> as of commit `d8f691c` (2026-12-08); newer upstream changes are not merged
-> yet. The upstream README from that point follows below the line.
+> **GameSir G7 Pro 8K PC (Aimlabs Edition)**. Upstream Deadband is merged in up
+> to commit `c0277a5` (2026-12-12), and its README follows below the line.
 
 **Türkçe özet:** Bu fork, Linux'ta resmî ayar uygulaması olmayan ATK Axe Pro
 kolunu Deadband'e ekler: tuş atama, arka paddle'lar, turbo, çubuk/tetik ölü
@@ -78,9 +77,9 @@ recognise the packet format.
 ### GameSir G7 Pro 8K PC fixes
 
 - **Charging indicator** — also read from byte 30 of the status report
-  (bits 0 and 4), because byte 35 never changes on the 8K. Reported upstream in
-  [#89](https://github.com/broroeror/gamesir-linux-tools/issues/89); upstream
-  has since fixed it as well.
+  (bit 4), because byte 35 never changes on the 8K. Reported upstream in
+  [#89](https://github.com/broroeror/gamesir-linux-tools/issues/89) and fixed
+  there too; the fork now uses upstream's version of the fix.
 - **Lighting per profile** — the pad keeps a separate lighting record for each
   of its four profiles and shows the active profile's. Deadband wrote only
   profile 1's record, so lighting changes seemed to do nothing on P2–P4. Now
@@ -94,7 +93,8 @@ The device picker lists both pads and follows the one you use: press a button
 on the ATK and Deadband switches to it; press one on the GameSir and it switches
 back (switching back has not been tried on hardware yet). The GameSir is shown
 first when both are available. A pad sitting in its charging dock stays in the
-list as "In dock", for both the ATK and the GameSir.
+list as "In dock", for both the ATK and the GameSir; a docked GameSir no
+longer shows a false "not in Xbox mode" warning.
 
 ## Installing this fork
 
