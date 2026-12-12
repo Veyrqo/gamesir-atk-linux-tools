@@ -1,0 +1,11 @@
+# ATK Axe / Axe Pro (KeyLinker, VID 0x413D): let the desktop user open the
+# receiver's vendor HID interface without sudo. 2131 = 2.4 GHz receiver,
+# 2134 = Axe Pro wired. The dock's update mode (1a34:f517) is NOT granted on
+# purpose: Deadband never writes to it.
+#
+# Install:
+#   sudo cp 71-atk.rules /etc/udev/rules.d/
+#   sudo udevadm control --reload-rules && sudo udevadm trigger
+# Must sort before 73-seat-late.rules (see 70-gamesir.rules).
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="413d", ATTRS{idProduct}=="2131", TAG+="uaccess"
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="413d", ATTRS{idProduct}=="2134", TAG+="uaccess"
