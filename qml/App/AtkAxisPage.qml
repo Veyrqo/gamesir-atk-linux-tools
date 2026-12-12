@@ -93,7 +93,7 @@ Item {
                 spacing: 12
                 Card {
                     Layout.fillWidth: true
-                    title: qsTranslate("UI", "Deadzone")
+                    title: qsTranslate("UI", "Range")
                     headerValue: (side.d.midpoint_dead_zone ?? 0) + "–" + (100 - (side.d.edge_dead_zone ?? 0))
                     // Min = the pad's centre dead zone, Max = 100 - its outer dead zone
                     RangeSlider {
