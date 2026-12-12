@@ -58,6 +58,19 @@ class KeyLinkerTest(unittest.TestCase):
         self.assertIsNone(kl.parse_battery(bytes(11)))
         self.assertIsNone(kl.parse_battery(bytes([0, 0, 0, 0, 0, 0xDF, 0xAA, 0, 0x80])))
 
+    def test_live_input_events(self):
+        st = kl.new_input_state()
+        kl.apply_event(st, kl.EV_KEY, 304, 1)          # A down
+        kl.apply_event(st, kl.EV_ABS, 0, -32768)       # LX full left
+        kl.apply_event(st, kl.EV_ABS, 5, 255)          # RT full
+        kl.apply_event(st, kl.EV_ABS, 17, -1)          # d-pad up
+        kl.apply_event(st, kl.EV_KEY, 999, 1)          # unknown key: ignored
+        self.assertTrue(st['buttons']['A'])
+        self.assertFalse(st['buttons']['B'])
+        self.assertEqual((st['lx'], st['rt'], st['dpad']), (-1.0, 1.0, [0, -1]))
+        kl.apply_event(st, kl.EV_KEY, 304, 0)
+        self.assertFalse(st['buttons']['A'])
+
 
 if __name__ == '__main__':
     unittest.main()

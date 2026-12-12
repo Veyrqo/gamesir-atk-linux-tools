@@ -58,6 +58,7 @@ from PySide6.QtQml import QQmlApplicationEngine
 from reader import read_controller, press_select_loop, release_controller
 from bridge import GamesirBridge
 from mouse_bridge import MouseBridge
+from atk_bridge import AtkBridge
 from i18n import LanguageManager
 from background import Background
 import kwin
@@ -126,6 +127,8 @@ def main():
     engine.rootContext().setContextProperty('bridge', bridge)
     mouse = MouseBridge()
     engine.rootContext().setContextProperty('mouse', mouse)
+    atk = AtkBridge()
+    engine.rootContext().setContextProperty('atk', atk)
     background = Background(app, bridge, start_hidden=OPTIONS.tray,
                             icon_path=icon_path if os.path.exists(icon_path) else None)
     language.languageChanged.connect(background.retranslate)

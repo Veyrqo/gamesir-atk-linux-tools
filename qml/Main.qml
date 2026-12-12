@@ -40,7 +40,7 @@ Window {
     property bool settingsOpen: false
     // Which device the app drives: the controller shell or the G502 X mouse. The
     // device picker flips this, which swaps the nav tabs + content below.
-    property string activeDevice: "controller"       // "controller" | "mouse"
+    property string activeDevice: "controller"       // "controller" | "mouse" | "atk"
     // Name of the mouse profile currently being edited — used by the reset
     // button's label, confirm prompt and tooltip so they always agree.
     readonly property string selectedProfileLabel: {
@@ -68,7 +68,9 @@ Window {
           .concat(bridge.lightingStyle !== "none" ? ["Lights"] : [])
           .concat(bridge.hasMacros ? ["Macros"] : [])
     readonly property var mouseTabs: ["Buttons", "DPI", "Macros"]
-    readonly property var tabs: activeDevice === "mouse" ? mouseTabs : controllerTabs
+    readonly property var atkTabs: ["Status"]
+    readonly property var tabs: activeDevice === "mouse" ? mouseTabs
+                              : activeDevice === "atk" ? atkTabs : controllerTabs
     readonly property var tabLabels: ({
         "Rebinds": qsTranslate("UI", "Rebinds"),
         "Sticks": qsTranslate("UI", "Sticks"),
@@ -79,7 +81,8 @@ Window {
         "Lights": qsTranslate("UI", "Lights"),
         "Macros": qsTranslate("UI", "Macros"),
         "Buttons": qsTranslate("UI", "Buttons"),
-        "DPI": qsTranslate("UI", "DPI")
+        "DPI": qsTranslate("UI", "DPI"),
+        "Status": qsTranslate("UI", "Status")
     })
     // Card vertical-compression is global (only one page shows at a time); reset it
     // to full on every tab switch so the newly-shown page's FitScroll re-fits from
@@ -126,6 +129,13 @@ Window {
         target: mouse
         function onPresenceChanged() {
             if (!mouse.present && win.activeDevice === "mouse")
+                win.activeDevice = "controller"
+        }
+    }
+    Connections {
+        target: atk
+        function onPresenceChanged() {
+            if (!atk.present && win.activeDevice === "atk")
                 win.activeDevice = "controller"
         }
     }
@@ -412,10 +422,13 @@ Window {
                     names: win.controllerNames
                     mousePresent: mouse.present
                     mouseActive: win.activeDevice === "mouse"
+                    atkPresent: atk.present
+                    atkActive: win.activeDevice === "atk"
                     onPickController: function (id) {
                         bridge.selectController(id); win.activeDevice = "controller"
                     }
                     onPickMouse: win.activeDevice = "mouse"
+                    onPickAtk: win.activeDevice = "atk"
                 }
 
                 // Expand only once the full-width bar actually fits. MEASURED: expanded
@@ -588,6 +601,33 @@ Window {
                         text: mouse.wireless ? qsTranslate("UI", "Wireless") : qsTranslate("UI", "Wired")
                         color: Theme.textDim
                         font.family: Theme.fontFamily; font.pixelSize: Theme.fontS
+                    }
+                }
+
+                // ATK status (when the ATK pad is the active device): read from its
+                // heartbeat over the receiver (AtkBridge).
+                Row {
+                    visible: win.activeDevice === "atk"
+                    Layout.alignment: Qt.AlignVCenter
+                    spacing: 8
+                    Rectangle {
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: 8; height: 8; radius: 4
+                        color: atk.present && atk.battery >= 0 ? Theme.ok : Theme.warn
+                    }
+                    Text {
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: atk.present ? qsTranslate("UI", "Connected") : qsTranslate("UI", "Not connected")
+                        color: Theme.textDim
+                        font.family: Theme.fontFamily; font.pixelSize: Theme.fontS
+                    }
+                    Text {
+                        anchors.verticalCenter: parent.verticalCenter
+                        visible: atk.present && atk.battery >= 0
+                        text: atk.battery + "%" + (atk.charging ? " ⚡" : "")
+                        color: atk.battery <= 33 ? Theme.warn : Theme.accent
+                        font.family: Theme.fontFamily; font.pixelSize: Theme.fontS
+                        font.weight: Font.DemiBold
                     }
                 }
             }
@@ -923,6 +963,12 @@ Window {
               MousePage { anchors.fill: parent; visible: win.currentTab === 0 }
               MouseDpiPage { anchors.fill: parent; visible: win.currentTab === 1 }
               MouseMacrosPage { anchors.fill: parent; visible: win.currentTab === 2 }
+          }
+
+          Item {                                    // ---- ATK content ----
+              anchors.fill: parent
+              visible: win.activeDevice === "atk"
+              AtkPage { anchors.fill: parent }
           }
         }
     }

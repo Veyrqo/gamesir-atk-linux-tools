@@ -14,6 +14,7 @@ the KeyLinker BLE protocol other projects decoded, but ATK uses its own keys
 and two different constants (+110 / -87).
 """
 import random
+import struct
 
 ID_VENDOR = 0x413D
 RECEIVER_PID = 0x2131          # AXE Pro 2.4 GHz receiver; in the dock it re-enumerates
@@ -137,3 +138,95 @@ def parse_battery(plain):
     if level <= 4:
         return round((level - 1) / 3 * 100), True
     return round((level - 5) / 3 * 100), False
+
+
+# --- receiver I/O (Linux hidraw) --------------------------------------------
+def find_receiver():
+    """(devnode, accessible) for the Axe Pro receiver's vendor interface, or
+    (None, False). Only 413d:2131 with usage page 0xFF10; never the dock's
+    update mode (1a34:f517)."""
+    import glob
+    import os
+    for h in sorted(glob.glob('/sys/class/hidraw/hidraw*')):
+        try:
+            uevent = open(h + '/device/uevent').read()
+            desc = open(h + '/device/report_descriptor', 'rb').read()
+        except OSError:
+            continue
+        if f'HID_ID=0003:0000{ID_VENDOR:04X}:0000{RECEIVER_PID:04X}' not in uevent:
+            continue
+        if desc[:3] == bytes([0x06, USAGE_PAGE & 0xFF, USAGE_PAGE >> 8]):
+            node = '/dev/' + os.path.basename(h)
+            return node, os.access(node, os.R_OK | os.W_OK)
+    return None, False
+
+
+def query_battery(node, seq, tag=1, timeout=1.0):
+    """Send one heartbeat and return (percent, charging), or None when the pad
+    does not answer (asleep / off / in the dock). Reads only."""
+    import os
+    import select
+    import time
+    fd = os.open(node, os.O_RDWR)
+    try:
+        os.write(fd, wrap(encrypt(heartbeat_packet(seq.next())), tag).ljust(64, b'\0'))
+        end = time.time() + timeout
+        while time.time() < end:
+            if not select.select([fd], [], [], 0.05)[0]:
+                continue
+            got_tag, pkt = unwrap(os.read(fd, 64))
+            if got_tag != tag:
+                continue
+            plain = decode(pkt)
+            if len(plain) < 2 or crc8(plain[:-1]) != plain[-1]:
+                return None
+            return parse_battery(plain)
+    finally:
+        os.close(fd)
+    return None
+
+
+# --- live input (the pad's xpad evdev node, read-only) ----------------------
+# xpad key codes -> button names (A/B/X/Y follow the Xbox layout printed on the pad)
+BUTTONS = {304: 'A', 305: 'B', 307: 'X', 308: 'Y', 310: 'LB', 311: 'RB',
+           314: 'View', 315: 'Menu', 316: 'Home', 317: 'LS', 318: 'RS'}
+EV_KEY, EV_ABS = 0x01, 0x03
+INPUT_EVENT = struct.Struct('llHHi')     # struct input_event on 64-bit Linux
+
+
+def new_input_state():
+    return {'buttons': {n: False for n in BUTTONS.values()},
+            'lx': 0.0, 'ly': 0.0, 'rx': 0.0, 'ry': 0.0, 'lt': 0.0, 'rt': 0.0,
+            'dpad': [0, 0]}
+
+
+def apply_event(st, etype, code, value):
+    """Fold one evdev event into the input state (xpad ranges: sticks
+    -32768..32767 with up negative, triggers 0..255, d-pad hat -1..1)."""
+    if etype == EV_KEY and code in BUTTONS:
+        st['buttons'][BUTTONS[code]] = bool(value)
+    elif etype == EV_ABS:
+        stick = {0: 'lx', 1: 'ly', 3: 'rx', 4: 'ry'}.get(code)
+        if stick:
+            st[stick] = max(-1.0, min(1.0, value / 32767.0))
+        elif code in (2, 5):
+            st['lt' if code == 2 else 'rt'] = max(0.0, min(1.0, value / 255.0))
+        elif code in (16, 17):
+            st['dpad'][code - 16] = max(-1, min(1, value))
+
+
+def find_input_node():
+    """/dev/input/eventN of the pad's gamepad interface (Bus 0003, 413d:2131,
+    the one with absolute axes), or None."""
+    import glob
+    import os
+    for d in sorted(glob.glob('/sys/class/input/event*')):
+        try:
+            vid = open(d + '/device/id/vendor').read().strip()
+            pid = open(d + '/device/id/product').read().strip()
+            caps = open(d + '/device/capabilities/abs').read().strip()
+        except OSError:
+            continue
+        if (int(vid, 16), int(pid, 16)) == (ID_VENDOR, RECEIVER_PID) and caps != '0':
+            return '/dev/input/' + os.path.basename(d)
+    return None

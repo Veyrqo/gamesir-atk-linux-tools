@@ -44,7 +44,7 @@ def _slot_signature_mismatches():
     nothing (issue #6). Static, no device or GUI needed."""
     import ast
     out = []
-    for path in ('bridge.py', 'mouse_bridge.py'):
+    for path in ('bridge.py', 'mouse_bridge.py', 'atk_bridge.py'):
         full = os.path.join(HERE, path)
         if not os.path.exists(full):
             continue
@@ -217,8 +217,9 @@ def _qml_missing_bridge_members():
     import re
     from bridge import GamesirBridge
     from mouse_bridge import MouseBridge
-    classes = {'bridge': GamesirBridge, 'mouse': MouseBridge}
-    pat = re.compile(r'\b(bridge|mouse)\.([A-Za-z_]\w*)')
+    from atk_bridge import AtkBridge
+    classes = {'bridge': GamesirBridge, 'mouse': MouseBridge, 'atk': AtkBridge}
+    pat = re.compile(r'\b(bridge|mouse|atk)\.([A-Za-z_]\w*)')
     missing = {}
     for root, _dirs, files in os.walk(os.path.join(HERE, 'qml')):
         for name in files:

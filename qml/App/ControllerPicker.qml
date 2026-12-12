@@ -21,11 +21,17 @@ Item {
     property bool mouseActive: false
     property string mouseName: "G502 X"
 
+    // ATK Axe / Axe Pro pad (driven by AtkBridge via Main).
+    property bool atkPresent: false
+    property bool atkActive: false
+    property string atkName: "ATK Axe Pro"
+
     signal pickController(string id)
     signal pickMouse()
+    signal pickAtk()
 
     readonly property bool multi: list.length > 1
-    readonly property bool canPick: multi || mousePresent   // dropdown worth opening?
+    readonly property bool canPick: multi || mousePresent || atkPresent   // dropdown worth opening?
 
     // A user name wins over the model label. Names are keyed by USB PORT (identical
     // units are indistinguishable over USB — see Main's ctrlNames note).
@@ -35,7 +41,7 @@ Item {
         return (n && n.length) ? n : e.label
     }
 
-    visible: list.length > 0 || mousePresent
+    visible: list.length > 0 || mousePresent || atkPresent
     implicitWidth: btn.width
     implicitHeight: btn.height
     onCanPickChanged: if (!canPick) menu.close()
@@ -64,12 +70,12 @@ Item {
             // mouse glyph when the mouse is the active device, else the controller's
             // wired/wireless indicator
             Text {
-                visible: root.mouseActive
+                visible: root.mouseActive || root.atkActive
                 anchors.verticalCenter: parent.verticalCenter
-                text: "🖱"; font.pixelSize: 14; color: Theme.accent
+                text: root.atkActive ? "🎮" : "🖱"; font.pixelSize: 14; color: Theme.accent
             }
             ConnIcon {
-                visible: !root.mouseActive
+                visible: !root.mouseActive && !root.atkActive
                 anchors.verticalCenter: parent.verticalCenter
                 property var cur: root.entryFor(root.current)
                 wired: cur ? cur.wired : null
@@ -79,7 +85,8 @@ Item {
             Text {
                 id: txt
                 anchors.verticalCenter: parent.verticalCenter
-                text: root.mouseActive ? root.mouseName : root.labelFor(root.current)
+                text: root.atkActive ? root.atkName
+                      : root.mouseActive ? root.mouseName : root.labelFor(root.current)
                 color: Theme.text
                 width: Math.min(implicitWidth, btn.width - btn.pad)
                 elide: Text.ElideRight
@@ -115,7 +122,7 @@ Item {
                     required property var modelData
                     width: menu.availableWidth
                     height: 32; radius: 6
-                    property bool sel: !root.mouseActive && modelData.id === root.current
+                    property bool sel: !root.mouseActive && !root.atkActive && modelData.id === root.current
                     color: sel ? Theme.accent
                                 : (ihov.hovered ? Theme.cardHover : "transparent")
                     Row {
@@ -177,6 +184,32 @@ Item {
                 }
                 HoverHandler { id: mhov }
                 TapHandler { onTapped: { root.pickMouse(); menu.close() } }
+            }
+            // ATK row — only when its receiver is plugged in (out of the dock).
+            Rectangle {
+                visible: root.atkPresent
+                width: menu.availableWidth
+                height: 32; radius: 6
+                property bool sel: root.atkActive
+                color: sel ? Theme.accent : (ahov.hovered ? Theme.cardHover : "transparent")
+                Row {
+                    anchors.verticalCenter: parent.verticalCenter
+                    anchors.left: parent.left; anchors.leftMargin: 10
+                    spacing: 8
+                    Text {
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: "🎮"; font.pixelSize: 14
+                        color: parent.parent.sel ? Theme.textOnAccent : Theme.accent
+                    }
+                    Text {
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: root.atkName
+                        color: parent.parent.sel ? Theme.textOnAccent : Theme.text
+                        font.family: Theme.fontFamily; font.pixelSize: Theme.fontM
+                    }
+                }
+                HoverHandler { id: ahov }
+                TapHandler { onTapped: { root.pickAtk(); menu.close() } }
             }
         }
     }
