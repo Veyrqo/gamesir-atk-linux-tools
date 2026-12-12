@@ -206,8 +206,10 @@ Item {
                     delegate: SlotPill {
                         required property string modelData
                         required property int index
-                        text: qsTranslate("UI", "Paddle %1").arg(index + 1)
-                        sub: qsTranslate("UI", "slot %1").arg(modelData)
+                        // slots 0, 1, 6, 7 = lower-left, lower-right, upper-left, upper-right
+                        text: ["L4", "R4", "L5", "R5"][index] || qsTranslate("UI", "slot %1").arg(modelData)
+                        sub: [qsTranslate("UI", "lower left"), qsTranslate("UI", "lower right"),
+                              qsTranslate("UI", "upper left"), qsTranslate("UI", "upper right")][index] || ""
                         highlight: page.slot === modelData
                         onClicked: page.slot = modelData
                     }
@@ -216,7 +218,7 @@ Item {
             Text {
                 width: parent.width; wrapMode: Text.WordWrap
                 text: page.slots.length
-                      ? qsTranslate("UI", "Which slot is which back paddle is not verified yet. Edits are kept until you Save.")
+                      ? qsTranslate("UI", "The back paddles. Edits are kept until you Save.")
                       : qsTranslate("UI", "The pad reported no macro slots.")
                 color: Theme.textDim; font.family: Theme.fontFamily; font.pixelSize: Theme.fontS
             }

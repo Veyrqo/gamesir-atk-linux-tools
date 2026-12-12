@@ -56,7 +56,8 @@ Item {
 
     function keyName(code) { return atk.keyNames[String(code)] || ("code " + code) }
     // names of the spots on the controller drawing (ControllerView), by ATK code;
-    // paddles 1..4 take the drawing's L4 / R4 / L5 / R5 spots (UNVERIFIED order)
+    // the paddles in slot order 0, 1, 6, 7 are lower-left, lower-right, upper-left,
+    // upper-right (measured 2026-12-12), i.e. the drawing's L4 / R4 / L5 / R5
     readonly property var viewNames: ({ 1: "A", 2: "B", 3: "X", 4: "Y", 5: "LB", 6: "RB", 7: "LT", 8: "RT",
                                         11: "LS", 12: "RS", 13: "Dpad Down", 14: "Dpad Up",
                                         15: "Dpad Right", 16: "Dpad Left", 93: "View", 94: "Menu" })
@@ -194,7 +195,7 @@ Item {
                                 anchors.right: parent.right; anchors.rightMargin: 8
                                 anchors.verticalCenter: parent.verticalCenter
                                 elide: Text.ElideRight
-                                text: qsTranslate("UI", "Paddle %1").arg(pad.index + 1)
+                                text: (page.paddleSpots[pad.index] || "")
                                       + "  →  " + page.paddleLabel(pad.modelData)
                                 color: Theme.text
                                 font.family: Theme.fontFamily; font.pixelSize: Theme.fontS
@@ -233,7 +234,7 @@ Item {
                     Text {
                         id: tag
                         anchors.centerIn: parent
-                        text: (page.paddleSel ? qsTranslate("UI", "Paddle %1").arg(page.sel - page.keys.length + 1)
+                        text: (page.paddleSel ? (page.paddleSpots[page.sel - page.keys.length] || "")
                                               : page.keyName(page.selCode))
                               + "  →  " + (page.paddleSel ? page.paddleLabel(page.selSlot)
                                                           : (page.targetCode(page.sel) ? page.keyName(page.targetCode(page.sel))
@@ -252,7 +253,7 @@ Item {
                 Card {
                     id: assignCard
                     title: qsTranslate("UI", "Assign — ")
-                           + (page.paddleSel ? qsTranslate("UI", "Paddle %1").arg(page.sel - page.keys.length + 1)
+                           + (page.paddleSel ? (page.paddleSpots[page.sel - page.keys.length] || "")
                                              : page.keyName(page.selCode))
                     Layout.fillWidth: true
                     Flow {
@@ -281,7 +282,7 @@ Item {
                         width: assignCard.width - 2 * Theme.pad; wrapMode: Text.WordWrap
                         text: page.paddleTarget(page.selSlot) < 0
                               ? qsTranslate("UI", "This paddle runs a macro; picking a key here replaces it. Edit macros in the Macros tab.")
-                              : qsTranslate("UI", "Which paddle is which on the pad is not verified yet.")
+                              : qsTranslate("UI", "Back paddles: L4 / R4 lower, L5 / R5 upper.")
                         color: Theme.textFaint; font.family: Theme.fontFamily; font.pixelSize: Theme.fontS
                     }
                 }
