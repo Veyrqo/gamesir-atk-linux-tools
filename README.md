@@ -9,12 +9,6 @@
 > **GameSir G7 Pro 8K PC (Aimlabs Edition)**. Upstream Deadband is merged in up
 > to commit `c0277a5` (2026-12-12), and its README follows below the line.
 
-**Türkçe özet:** Bu fork, Linux'ta resmî ayar uygulaması olmayan ATK Axe Pro
-kolunu Deadband'e ekler: tuş atama, arka paddle'lar, turbo, çubuk/tetik ölü
-bölgesi ve eğrisi, titreşim, ışık ve makrolar, hepsi kolun kendi hafızasına
-yazılır. GameSir G7 Pro 8K için şarj göstergesi ve profil başına ışık hataları
-düzeltildi. İki kol tek pencerede, hangisini kullanıyorsan o gösterilir.
-
 ## Why this fork
 
 The goal was to set up two controllers on Linux without booting Windows: a
