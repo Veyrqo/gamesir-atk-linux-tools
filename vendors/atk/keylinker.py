@@ -19,6 +19,7 @@ import struct
 ID_VENDOR = 0x413D
 RECEIVER_PID = 0x2131          # AXE Pro 2.4 GHz receiver; in the dock it re-enumerates
                                # as 1a34:f517 "Receiver Update" - never write to that
+DOCK_ID = (0x1A34, 0xF517)     # the receiver while the pad sits in the dock
 USAGE_PAGE = 0xFF10
 REPORT_ID = 0x80
 WRAP = 0xF9
@@ -159,6 +160,21 @@ def find_receiver():
             node = '/dev/' + os.path.basename(h)
             return node, os.access(node, os.R_OK | os.W_OK)
     return None, False
+
+
+def receiver_docked(usb_root='/sys/bus/usb/devices'):
+    """True when the receiver is in its dock / update mode (1a34:f517). Only
+    reads the USB ids from sysfs; the device itself is never opened."""
+    import glob
+    for d in glob.glob(usb_root + '/*'):
+        try:
+            vid = int(open(d + '/idVendor').read(), 16)
+            pid = int(open(d + '/idProduct').read(), 16)
+        except (OSError, ValueError):
+            continue
+        if (vid, pid) == DOCK_ID:
+            return True
+    return False
 
 
 def query_battery(node, seq, tag=1, timeout=1.0):

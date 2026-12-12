@@ -19,13 +19,18 @@ class AtkBridgeTest(unittest.TestCase):
     def setUpClass(cls):
         cls.app = QGuiApplication.instance() or QGuiApplication([])
 
-    def probe(self, node, ok, reply):
+    def probe(self, node, ok, reply, docked=False):
         with patch.object(atk_bridge.kl, 'find_receiver', return_value=(node, ok)), \
-             patch.object(atk_bridge.kl, 'query_battery', return_value=reply):
+             patch.object(atk_bridge.kl, 'query_battery', return_value=reply), \
+             patch.object(atk_bridge.kl, 'receiver_docked', return_value=docked):
             return AtkBridge._probe(atk_bridge.kl.Sequence())
 
     def test_absent(self):
         self.assertEqual(self.probe(None, False, None), (False, 'absent', -1, False))
+
+    def test_docked_receiver_is_listed_but_not_present(self):
+        self.assertEqual(self.probe(None, False, None, docked=True),
+                         (False, 'docked', -1, False))
 
     def test_no_access_is_present_but_unread(self):
         self.assertEqual(self.probe('/dev/hidraw9', False, (100, False)),

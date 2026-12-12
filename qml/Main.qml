@@ -455,7 +455,8 @@ Window {
                     names: win.controllerNames
                     mousePresent: mouse.present
                     mouseActive: win.activeDevice === "mouse"
-                    atkPresent: atk.present
+                    atkPresent: atk.present || atk.permission === "docked"
+                    atkDocked: atk.permission === "docked"
                     atkActive: win.activeDevice === "atk"
                     onPickController: function (id) {
                         bridge.selectController(id); win.activeDevice = "controller"
@@ -650,7 +651,9 @@ Window {
                     }
                     Text {
                         anchors.verticalCenter: parent.verticalCenter
-                        text: atk.present ? qsTranslate("UI", "Connected") : qsTranslate("UI", "Not connected")
+                        text: atk.present ? qsTranslate("UI", "Connected")
+                              : atk.permission === "docked" ? qsTranslate("UI", "In dock")
+                              : qsTranslate("UI", "Not connected")
                         color: Theme.textDim
                         font.family: Theme.fontFamily; font.pixelSize: Theme.fontS
                     }

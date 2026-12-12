@@ -22,7 +22,8 @@ Item {
     property string mouseName: "G502 X"
 
     // ATK Axe / Axe Pro pad (driven by AtkBridge via Main).
-    property bool atkPresent: false
+    property bool atkPresent: false     // receiver answering, or in the dock
+    property bool atkDocked: false      // pad in the dock: listed, but not live
     property bool atkActive: false
     property string atkName: "ATK Axe Pro"
 
@@ -185,7 +186,7 @@ Item {
                 HoverHandler { id: mhov }
                 TapHandler { onTapped: { root.pickMouse(); menu.close() } }
             }
-            // ATK row — only when its receiver is plugged in (out of the dock).
+            // ATK row — when its receiver is plugged in, also while the pad is docked.
             Rectangle {
                 visible: root.atkPresent
                 width: menu.availableWidth
@@ -204,8 +205,16 @@ Item {
                     Text {
                         anchors.verticalCenter: parent.verticalCenter
                         text: root.atkName
+                        opacity: root.atkDocked ? 0.6 : 1
                         color: parent.parent.sel ? Theme.textOnAccent : Theme.text
                         font.family: Theme.fontFamily; font.pixelSize: Theme.fontM
+                    }
+                    Text {
+                        anchors.verticalCenter: parent.verticalCenter
+                        visible: root.atkDocked
+                        text: "— " + qsTranslate("UI", "In dock")
+                        color: parent.parent.sel ? Theme.textOnAccent : Theme.warn
+                        font.family: Theme.fontFamily; font.pixelSize: Theme.fontS
                     }
                 }
                 HoverHandler { id: ahov }

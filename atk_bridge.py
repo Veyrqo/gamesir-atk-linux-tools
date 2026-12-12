@@ -7,7 +7,8 @@ the receiver, and every few seconds sends one heartbeat, whose reply carries
 the battery (four steps: 0/33/67/100 %) and the charging flag.
 
 In the charging dock the receiver re-enumerates as 1a34:f517 "Receiver Update"
-(its update mode). That id is never opened, so a docked pad reads as absent.
+(its update mode). That id is never opened: a docked pad reads as not present,
+with permission 'docked' (seen from its USB ids only).
 
 The probe runs on a worker thread; its result is marshalled back to the GUI
 thread through a private signal, as in MouseBridge.
@@ -157,7 +158,7 @@ class AtkBridge(QObject):
     def __init__(self, parent=None, start=True):
         super().__init__(parent)
         self._present = False
-        self._permission = 'absent'     # ok | no-access | absent
+        self._permission = 'absent'     # ok | no-access | docked | absent
         self._battery = -1              # %, -1 = unknown
         self._charging = False
         self._seq = kl.Sequence()
@@ -196,7 +197,7 @@ class AtkBridge(QObject):
         """(present, permission, battery, charging) from one look at the receiver."""
         node, ok = kl.find_receiver()
         if node is None:
-            return False, 'absent', -1, False
+            return False, 'docked' if kl.receiver_docked() else 'absent', -1, False
         if not ok:
             return True, 'no-access', -1, False
         try:

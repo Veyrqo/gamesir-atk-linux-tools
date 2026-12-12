@@ -71,6 +71,19 @@ class KeyLinkerTest(unittest.TestCase):
         kl.apply_event(st, kl.EV_KEY, 304, 0)
         self.assertFalse(st['buttons']['A'])
 
+    def test_receiver_docked_reads_only_usb_ids(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as root:
+            def dev(name, vid, pid):
+                os.mkdir(os.path.join(root, name))
+                open(os.path.join(root, name, 'idVendor'), 'w').write(vid + '\n')
+                open(os.path.join(root, name, 'idProduct'), 'w').write(pid + '\n')
+            dev('6-1', '3537', '0575')          # GameSir dock
+            os.mkdir(os.path.join(root, '6-0:1.0'))   # interface: no ids
+            self.assertFalse(kl.receiver_docked(root))
+            dev('6-2', '1a34', 'f517')          # ATK receiver in update mode
+            self.assertTrue(kl.receiver_docked(root))
+
 
 if __name__ == '__main__':
     unittest.main()
