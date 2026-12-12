@@ -186,9 +186,11 @@ Item {
                             required property string modelData
                             required property int index
                             readonly property int selIndex: page.keys.length + index
+                            // lit with its key: the pad never reports the paddle itself
+                            readonly property bool down: !!(atk.feed.buttons || {})[(page.paddleSpots[index] || "").toLowerCase()]
                             width: (listCard.width - 2 * Theme.pad - 6) / 2; height: 30; radius: 6
-                            color: page.sel === selIndex ? Theme.cardHover : Theme.button
-                            border.color: page.sel === selIndex ? Theme.accent : Theme.cardBorder
+                            color: down ? Theme.accentDim : page.sel === selIndex ? Theme.cardHover : Theme.button
+                            border.color: down || page.sel === selIndex ? Theme.accent : Theme.cardBorder
                             border.width: 1
                             Text {
                                 anchors.left: parent.left; anchors.leftMargin: 8

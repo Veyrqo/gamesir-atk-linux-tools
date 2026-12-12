@@ -130,6 +130,31 @@ class AtkBridgeTest(unittest.TestCase):
         self.assertTrue(seen)
         self.assertEqual(b.effective['motor']['motor1'], 0)
 
+    def test_paddle_keys_follow_the_saved_macros(self):
+        keys = [18, 19, 13, 14, 15, 16, 1, 2, 3, 4, 5, 6, 7, 8, 11, 12, 93, 94]
+        def one(code):
+            st = [0] * len(keys)
+            st[keys.index(code)] = 1
+            return {'cycle_time': 200, 'burst_mode': 0, 'steps': [{'states': st, 'time': 200}]}
+        two = {'steps': [one(1)['steps'][0], one(2)['steps'][0]]}
+        stick = {'steps': [{'states': [3] + [0] * 17, 'time': 200}]}
+        cfg = {'macro_keys': keys,
+               'macros': {'0': one(11), '1': one(1), '6': two, '7': stick}}
+        self.assertEqual(atk_bridge.paddle_keys(cfg), {'l4': 11, 'r4': 1})
+        self.assertEqual(atk_bridge.paddle_keys({}), {})
+
+    def test_feed_lights_a_paddle_with_its_key(self):
+        b = AtkBridge(start=False)
+        keys = [18, 19, 13, 14, 15, 16, 1, 2, 3, 4, 5, 6, 7, 8, 11, 12, 93, 94]
+        st = [0] * len(keys)
+        st[keys.index(14)] = 1                           # L5 sends d-pad Up
+        b._settings = {'macro_keys': keys,
+                       'macros': {'6': {'steps': [{'states': st, 'time': 200}]}}}
+        self.assertFalse(b.feed.buttons['l5'])
+        b._shown = dict(b._shown, dpad=[0, -1])          # Up held
+        self.assertTrue(b.feed.buttons['l5'])
+        self.assertNotIn('l4', b.feed.buttons)           # no single key: never lit
+
 
 if __name__ == '__main__':
     unittest.main()

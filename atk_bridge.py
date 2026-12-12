@@ -30,6 +30,27 @@ from vendors.atk import remap_turbo as rt
 from vendors.atk import rumble
 
 
+# back paddles: macro slots 0, 1, 6, 7 = lower-left, lower-right, upper-left,
+# upper-right (measured 2026-12-12), the drawing's L4 / R4 / L5 / R5
+PADDLE_SLOTS = (('l4', '0'), ('r4', '1'), ('l5', '6'), ('r5', '7'))
+
+
+def paddle_keys(settings):
+    """{'l4': code, ...}: the one key each paddle sends, from the macros saved
+    on the pad. A paddle with no step, several steps, several keys or a stick
+    direction has no single key and is left out."""
+    keys = (settings or {}).get('macro_keys') or []
+    out = {}
+    for name, slot in PADDLE_SLOTS:
+        m = ((settings or {}).get('macros') or {}).get(slot)
+        if not m or len(m.get('steps') or []) != 1:
+            continue
+        held = [code for code, v in zip(keys, m['steps'][0]['states']) if v]
+        if len(held) == 1 and held[0] not in mf.STICK_KEYS:
+            out[name] = held[0]
+    return out
+
+
 class AtkFeed(QObject):
     """The ATK pad's live input under the names ControllerView reads from the
     controller bridge (buttons / sticks / triggers / dpad / diagram ...), so
@@ -47,12 +68,29 @@ class AtkFeed(QObject):
         super().__init__(atk)
         self._atk = atk
         atk.inputChanged.connect(self.changed)
+        atk.settingsChanged.connect(self.changed)      # paddle mapping may change
+
+    def _pressed(self, code):
+        """Is the key with this ATK code held right now (live evdev input)?"""
+        b, d, t = self._atk.buttons, self._atk.dpad, self._atk.triggers
+        special = {7: t[0] > 0.5, 8: t[1] > 0.5, 13: d[1] > 0, 14: d[1] < 0,
+                   15: d[0] > 0, 16: d[0] < 0}
+        if code in special:
+            return bool(special[code])
+        name = {1: 'A', 2: 'B', 3: 'X', 4: 'Y', 5: 'LB', 6: 'RB', 11: 'LS', 12: 'RS',
+                93: 'View', 94: 'Menu'}.get(code)
+        return bool(name and b.get(name))
 
     @Property('QVariantMap', notify=changed)
     def buttons(self):
         b = self._atk.buttons
         out = {k.lower(): bool(b.get(k)) for k in ('A', 'B', 'X', 'Y', 'LB', 'RB', 'View', 'Menu', 'Home')}
         out['ls'], out['rs'] = bool(b.get('LS')), bool(b.get('RS'))
+        # The pad never reports a paddle itself, only the key it sends, so a
+        # paddle lights whenever its key (as saved on the pad) is held - also
+        # when that key is pressed directly.
+        for name, code in paddle_keys(self._atk.settings).items():
+            out[name] = self._pressed(code)
         return out
 
     @Property(float, notify=changed)
