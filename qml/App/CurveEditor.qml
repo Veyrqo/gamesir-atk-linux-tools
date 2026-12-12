@@ -115,7 +115,7 @@ Item {
     }
 
     Repeater {
-        model: ce.interactive ? 3 : 0
+        model: ce.interactive ? ce.points.length : 0
         delegate: Rectangle {
             required property int index
             width: 12; height: 12; radius: 6
@@ -137,13 +137,13 @@ Item {
             var d = toData(mx, my)
             var p = ce.points.slice()
             var lo = active > 0 ? p[active - 1][0] + 1 : 1
-            var hi = active < 2 ? p[active + 1][0] - 1 : 254
+            var hi = active < p.length - 1 ? p[active + 1][0] - 1 : 254
             d[0] = Math.max(lo, Math.min(hi, d[0]))
             p[active] = d; ce.points = p; canvas.requestPaint()
         }
         onPressed: {
             var best = 0, bd = 1e9
-            for (var i = 0; i < 3; i++) {
+            for (var i = 0; i < ce.points.length; i++) {
                 var dx = mouseX - ce.px(ce.points[i][0]), dy = mouseY - ce.py(ce.points[i][1])
                 var dd = dx * dx + dy * dy
                 if (dd < bd) { bd = dd; best = i }

@@ -1,0 +1,142 @@
+"""read_settings() against replies captured from a real Axe Pro (2026-12-12).
+No hardware: a fake session answers each request with the recorded reply."""
+import os
+import sys
+import unittest
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+from vendors.atk import device
+from vendors.atk import keylinker as kl
+
+H = bytes.fromhex
+# (opcode, page, selector) -> decoded reply, as read from the pad
+REPLIES = {
+    (0xB0, 0, 1): H('19 10 00 a2 0a 03 03 03 01 c3 03 01 02 c0 00 27'),            # feature
+    (0xB1, 0, 0): H('19 14 00 75 0e 05 0f 54 54 a8 a8 00 05 0f 55 55 aa aa 00 d4'),
+    (0xB2, 0, 0): H('19 14 00 8c 0e 14 14 55 55 aa aa 00 14 14 55 55 aa aa 00 de'),
+    (0xB3, 0, 0): H('19 0e 00 d2 08 00 00 00 00 60 ea 00 00 ed'),
+    (0xB7, 0, 0): H('19 14 00 db 18 ff 00 00 00 00 00 00 ff 00 10 80 40 00 00 7a'),
+    (0xB7, 1, 0): H('19 0f 81 25 ff 40 80 80 80 80 80 a0 80 ff 28'),
+    (0xB0, 0, 3): H('19 0f 00 a9 09 10 01 88 0d 84 0b 82 5d 82 0a'),            # before keys
+    (0xB6, 0, 0): H('19 14 00 14 10' + ' 00' * 14 + ' 51'),
+    (0xB6, 1, 0): H('19 07 81 65 00 00 cd'),
+    (0xB4, 0, 0): H('19 13 00 7e 0d 05 00 00 00 00 00 00 00 00 58 02 58 02 ad'),
+    (0xB0, 0, 5): H('19 11 00 b5 0b 12 12 13 0d 84 01 88 0b 82 5d 82 2f'),      # macro keys
+    (0xB5, 0, 0): H('19 0d 00 11 01 28 00 88 00 10 28 00 7e'),
+    (0xB5, 0, 1): H('19 0d 00 69 01 28 00 88 00 20 28 00 43'),
+    (0xB5, 0, 6): H('19 0d 00 4c 01 28 00 88 02 00 28 00 85'),
+    (0xB5, 0, 7): H('19 0d 00 a4 01 28 00 88 01 00 28 00 6c'),
+}
+
+
+class FakeSession:
+    def __init__(self):
+        self.seq = kl.Sequence()
+        self.sent = []
+
+    def transact(self, plain):
+        self.sent.append(plain)
+        op, page = plain[0], plain[4]
+        sel = plain[5] if op in (0xB0, 0xB5) else 0
+        if op not in device.READ_OPS:
+            raise AssertionError('a write was sent')
+        return REPLIES[(op, page, sel)]
+
+
+class ReadSettingsTest(unittest.TestCase):
+    def test_reads_every_group_from_recorded_replies(self):
+        s = FakeSession()
+        cfg = device.read_settings(s)
+        self.assertEqual(cfg['sticks']['left']['midpoint_dead_zone'], 5)
+        self.assertEqual(cfg['triggers']['right']['midpoint_dead_zone'], 20)
+        self.assertEqual(cfg['motor']['motor1'], 0)
+        self.assertEqual(len(cfg['lights']), 4)
+        self.assertEqual(cfg['remap'], [0] * 16)
+        self.assertEqual(cfg['turbo']['speed_ms'], 50)
+        self.assertEqual(sorted(cfg['macros']), [0, 1, 6, 7])
+        self.assertEqual(cfg['macro_keys'][:6], [18, 19, 13, 14, 15, 16])
+        # macro 0 holds the 15th key of the pad's list (L3, code 11) for 200 ms
+        step = cfg['macros'][0]['steps'][0]
+        self.assertEqual((step['time'], step['states'][14]), (200, 1))
+        self.assertTrue(all(p[0] in device.READ_OPS for p in s.sent))
+
+    def test_a_write_opcode_is_refused(self):
+        s = device.Session.__new__(device.Session)
+        s._tag = 0
+        with self.assertRaises(device.AtkError):
+            s.transact(bytes([0x31, 6, 0, 0, 0, 0]))
+
+
+class FakeStickPad:
+    """Holds the 14 stick bytes; answers 0xB1 reads, applies 0x31 writes
+    (unless told to drop them)."""
+
+    def __init__(self, data):
+        self.seq = kl.Sequence()
+        self.data = list(data)
+        self.drop = 0                       # how many next writes to lose
+        self.writes = 0
+
+    def transact(self, plain):
+        assert plain[0] == 0xB1
+        body = [0x19, 20, 0, 0, 14] + self.data
+        return bytes(body + [kl.crc8(body)])
+
+    def write(self, plain):
+        assert plain[0] == 0x31 and kl.crc8(plain[:-1]) == plain[-1]
+        self.writes += 1
+        if self.drop:
+            self.drop -= 1
+            return
+        self.data = list(plain[5:19])
+
+
+class ApplyGroupTest(unittest.TestCase):
+    START = [5, 15, 84, 84, 168, 168, 0, 5, 15, 85, 85, 170, 170, 0]
+
+    def setUp(self):
+        import tempfile
+        self.tmp = tempfile.TemporaryDirectory()
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def run_apply(self, pad, change):
+        cur = device._read_sticks(pad)
+        new = {k: dict(v) for k, v in cur.items()}
+        change(new)
+        return device.apply_group(pad, 'sticks', new, self.tmp.name, write_packet=pad.write)
+
+    def test_write_is_read_back(self):
+        pad = FakeStickPad(self.START)
+        ok, msg = self.run_apply(pad, lambda n: n['left'].update(midpoint_dead_zone=6))
+        self.assertTrue(ok, msg)
+        self.assertEqual(pad.data[0], 6)
+        self.assertEqual(pad.writes, 1)
+        self.assertEqual(len(os.listdir(self.tmp.name)), 1)     # recovery file kept
+
+    def test_a_dropped_write_is_sent_again(self):
+        pad = FakeStickPad(self.START)
+        pad.drop = 1
+        ok, _msg = self.run_apply(pad, lambda n: n['right'].update(x_reverse=1))
+        self.assertTrue(ok)
+        self.assertEqual((pad.data[13], pad.writes), (1, 2))
+
+    def test_a_pad_that_never_keeps_it_reports_failure(self):
+        pad = FakeStickPad(self.START)
+        pad.drop = 2
+        ok, msg = self.run_apply(pad, lambda n: n['left'].update(edge_dead_zone=20))
+        self.assertFalse(ok)
+        self.assertIn('original settings restored', msg)
+        self.assertEqual(pad.data, self.START)
+
+    def test_only_write_opcodes_go_through_send_write(self):
+        s = device.Session.__new__(device.Session)
+        s._tag = 0
+        with self.assertRaises(device.AtkError):
+            device._send_write(s, bytes([0xB1, 6, 0, 0, 0, 0]))
+
+
+if __name__ == '__main__':
+    unittest.main()

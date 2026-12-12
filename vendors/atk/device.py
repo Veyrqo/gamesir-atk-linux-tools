@@ -1,0 +1,178 @@
+"""ATK Axe Pro: one read-only session over the receiver's vendor hidraw.
+
+read_settings() reads every settings group the pad supports, each request
+encrypted and wrapped as keylinker does, each reply decrypted and CRC-checked.
+Only READ opcodes are ever sent from here (see READ_OPS); the write builders in
+the group modules are not used yet. Verified on a real Axe Pro (fw read via
+the heartbeat path), 2026-12-12.
+"""
+import os
+import select
+import time
+
+from . import keylinker as kl
+from . import macro_feature as mf
+from . import remap_turbo as rt
+from . import sticks
+from . import vibration_lights as vl
+
+# every request this module may send: heartbeat, the 0xB0 lists/feature, and
+# the 0xB1..0xB7 group reads. Writes (0x31..0x37) are refused.
+READ_OPS = frozenset({kl.OP_HEARTBEAT, 0xB0, 0xB1, 0xB2, 0xB3, 0xB4, 0xB5, 0xB6, 0xB7})
+
+
+class AtkError(OSError):
+    pass
+
+
+class Session:
+    """An open receiver node; transact() sends one plaintext request."""
+
+    def __init__(self, node, seq=None, timeout=1.0):
+        self.fd = os.open(node, os.O_RDWR)
+        self.seq = seq or kl.Sequence()
+        self.timeout = timeout
+        self._tag = 0
+
+    def close(self):
+        os.close(self.fd)
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        self.close()
+
+    def transact(self, plain):
+        if plain[0] not in READ_OPS:
+            raise AtkError(f'0x{plain[0]:02x} is not a read request')
+        self._tag = self._tag % 255 + 1
+        tag = self._tag
+        os.write(self.fd, kl.wrap(kl.encrypt(plain), tag).ljust(64, b'\0'))
+        end = time.monotonic() + self.timeout
+        while time.monotonic() < end:
+            if not select.select([self.fd], [], [], 0.05)[0]:
+                continue
+            got_tag, pkt = kl.unwrap(os.read(self.fd, 64))
+            if got_tag != tag:
+                continue
+            dec = kl.decode(pkt)
+            if len(dec) < 2 or kl.crc8(dec[:-1]) != dec[-1]:
+                raise AtkError(f'bad CRC in the reply to 0x{plain[0]:02x}')
+            return dec
+        raise AtkError(f'no reply to 0x{plain[0]:02x}')
+
+
+def _paged(s, build, count):
+    """Read page 0, then as many pages as count(page0) says; return the pages."""
+    first = s.transact(build(0))
+    pages = [first]
+    for p in range(1, count(first)):
+        pages.append(s.transact(build(p)))
+    return pages
+
+
+def read_settings(s):
+    """Every settings group of the pad, decoded. `s` is a Session (or any object
+    with transact(plain) -> decoded reply)."""
+    nxt = s.seq.next
+    out = {'feature': mf.parse_feature(s.transact(mf.feature_request(nxt())))}
+    out['sticks'] = sticks.parse_rocker(s.transact(sticks.read_rocker_packet(nxt())))
+    out['triggers'] = sticks.parse_trigger(s.transact(sticks.read_trigger_packet(nxt())))
+    out['motor'] = vl.parse_motor(s.transact(vl.read_motor_packet(nxt())))
+    lights = _paged(s, lambda p: vl.read_lamplight_packet(p, nxt()), vl.lamplight_page_count)
+    out['lights'] = vl.parse_lamplight(vl.join_lamplight_pages(lights))
+
+    def rt_pages(build):
+        return rt.join_pages(_paged(s, lambda p: build(p, nxt()),
+                                    lambda first: rt.page_count(rt.data_length(first))))
+    out['before_keys'] = rt.parse_key_list(rt_pages(rt.before_keys_request))
+    out['remap'] = rt.parse_after_keys(rt_pages(rt.after_keys_request))
+    out['turbo'] = rt.parse_turbo(rt_pages(rt.turbo_request))
+
+    macro_keys = mf.parse_key_list(mf.join_pages(_paged(
+        s, lambda p: mf.support_macro_list_request(nxt(), p),
+        lambda first: mf.page_count(first))))
+    out['macro_keys'] = macro_keys
+    slots = [i for i, on in enumerate((out['feature'] or {}).get('macro', {}).get('bits', ())) if on]
+    out['macros'] = {}
+    for slot in slots:
+        pages = _paged(s, lambda p, slot=slot: mf.macro_request(nxt(), slot, p),
+                       lambda first: mf.page_count(first, macro=True))
+        out['macros'][slot] = mf.parse_macro(mf.join_pages(pages), slot, tuple(macro_keys))
+    return out
+
+
+# --- verified writes ---------------------------------------------------------
+# Writes are allowed only through apply_group(), and only these opcodes.
+WRITE_OPS = frozenset({0x31, 0x32, 0x33, 0x34, 0x35, 0x36, 0x37})
+
+
+def _read_sticks(s):
+    return sticks.parse_rocker(s.transact(sticks.read_rocker_packet(s.seq.next())))
+
+
+def _read_triggers(s):
+    return sticks.parse_trigger(s.transact(sticks.read_trigger_packet(s.seq.next())))
+
+
+def _axis_projection(value, flags):
+    """What a stick/trigger write actually carries, for the read-back compare."""
+    return {side: [value[side][f] for f in sticks.BYTE_FIELDS + flags] for side in sticks.SIDES}
+
+
+# group -> (read(session), write packets(value, seq), projection(value))
+GROUPS = {
+    'sticks': (_read_sticks, sticks.write_rocker_packets,
+               lambda v: _axis_projection(v, sticks.FLAG_FIELDS)),
+    'triggers': (_read_triggers, sticks.write_trigger_packets,
+                 lambda v: _axis_projection(v, ('exchange',))),
+}
+
+
+def _send_write(s, plain):
+    """One write packet. The pad's reply (if any) is not trusted: the read-back
+    after the whole write is what decides."""
+    if plain[0] not in WRITE_OPS:
+        raise AtkError(f'0x{plain[0]:02x} is not a write')
+    s._tag = s._tag % 255 + 1
+    tag = s._tag
+    os.write(s.fd, kl.wrap(kl.encrypt(plain), tag).ljust(64, b'\0'))
+    end = time.monotonic() + s.timeout
+    while time.monotonic() < end:
+        if select.select([s.fd], [], [], 0.05)[0] and kl.unwrap(os.read(s.fd, 64))[0] == tag:
+            return
+    # no reply is tolerated; the read-back is the check
+
+
+def _save_recovery(directory, group, old):
+    import json
+    os.makedirs(directory, exist_ok=True)
+    path = os.path.join(directory, time.strftime(f'atk_{group}_before_apply_%Y%m%d-%H%M%S.json'))
+    with open(path, 'w', encoding='utf-8') as f:
+        json.dump({'device': 'ATK Axe Pro', 'group': group, 'settings': old}, f, indent=2)
+        f.flush()
+        os.fsync(f.fileno())
+    return path
+
+
+def apply_group(s, group, new, recovery_dir, write_packet=None):
+    """Write one settings group, verified: snapshot to a recovery file, write,
+    read back (retry once), and on failure write the snapshot back.
+    Returns (ok, message). `write_packet` is injectable for tests."""
+    read, packets, project = GROUPS[group]
+    send = write_packet or (lambda plain: _send_write(s, plain))
+    old = read(s)
+    path = _save_recovery(recovery_dir, group, old)
+    want = project(new)
+    for _attempt in range(2):
+        for plain in packets(new, s.seq):
+            send(plain)
+        if project(read(s)) == want:
+            return True, 'Applied ✓  read back and confirmed'
+    for plain in packets(old, s.seq):
+        send(plain)
+    restored = project(read(s)) == project(old)
+    return False, ('Apply failed: the pad did not keep the new values; '
+                   + ('original settings restored' if restored else 'recovery NOT confirmed')
+                   + f'; recovery file: {path}')

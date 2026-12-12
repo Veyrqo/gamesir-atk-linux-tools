@@ -134,9 +134,13 @@ CHUNK = 15                     # payload bytes per packet
 # key order of receiveDeviceMacroData as the HUB passes it (= HUB Qd)
 MACRO_KEYS = (18, 19, 14, 13, 16, 15, 1, 2, 3, 4, 5, 6, 7, 8, 11, 12, 93, 94)
 STICK_KEYS = (18, 19)
-KEY_NAMES = {1: 'A', 2: 'B', 3: 'X', 4: 'Y', 5: 'LT', 6: 'RT', 7: 'LB', 8: 'RB',
-             9: 'Select', 10: 'Start', 11: 'L3', 12: 'R3', 13: 'Up', 14: 'Down',
-             15: 'Left', 16: 'Right', 17: 'Home', 18: 'LeftStick',
+# ATK HUB's own tables disagree on 5-8 and 13-16 (this zMe table, the macro
+# editor's labels and the KeyLinker remap table each differ). We follow the
+# remap table (remap_turbo.BUTTONS, named "LB", "Down_arrow_key", ...) so the
+# whole app uses one map. UNVERIFIED on the pad: the d-pad directions.
+KEY_NAMES = {1: 'A', 2: 'B', 3: 'X', 4: 'Y', 5: 'LB', 6: 'RB', 7: 'LT', 8: 'RT',
+             9: 'Select', 10: 'Start', 11: 'L3', 12: 'R3', 13: 'Down', 14: 'Up',
+             15: 'Right', 16: 'Left', 17: 'Home', 18: 'LeftStick',
              19: 'RightStick', 93: 'Minus', 94: 'Plus'}
 DIRECTIONS = ('Neutral', 'Up', 'UpRight', 'Right', 'DownRight', 'Down',
               'DownLeft', 'Left', 'UpLeft')

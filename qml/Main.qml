@@ -68,7 +68,7 @@ Window {
           .concat(bridge.lightingStyle !== "none" ? ["Lights"] : [])
           .concat(bridge.hasMacros ? ["Macros"] : [])
     readonly property var mouseTabs: ["Buttons", "DPI", "Macros"]
-    readonly property var atkTabs: ["Status"]
+    readonly property var atkTabs: ["Status", "Sticks", "Triggers", "Vibration", "Lights", "Rebinds", "Macros"]
     readonly property var tabs: activeDevice === "mouse" ? mouseTabs
                               : activeDevice === "atk" ? atkTabs : controllerTabs
     readonly property var tabLabels: ({
@@ -968,7 +968,17 @@ Window {
           Item {                                    // ---- ATK content ----
               anchors.fill: parent
               visible: win.activeDevice === "atk"
-              AtkPage { anchors.fill: parent }
+              AtkPage { anchors.fill: parent; visible: win.tabs[win.currentTab] === "Status" }
+              AtkAxisPage {
+                  anchors.fill: parent
+                  visible: win.tabs[win.currentTab] === "Sticks" || win.tabs[win.currentTab] === "Triggers"
+                  isStick: win.tabs[win.currentTab] !== "Triggers"
+              }
+              AtkSettingsPage {
+                  anchors.fill: parent
+                  visible: ["Status", "Sticks", "Triggers"].indexOf(win.tabs[win.currentTab]) < 0
+                  section: win.tabs[win.currentTab] || ""
+              }
           }
         }
     }

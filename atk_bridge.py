@@ -21,15 +21,23 @@ import os
 import select
 import threading
 
-from PySide6.QtCore import QObject, Property, QTimer, Signal
+from PySide6.QtCore import QObject, Property, QTimer, Signal, Slot
 
+from vendors.atk import device
 from vendors.atk import keylinker as kl
+from vendors.atk import macro_feature as mf
+from vendors.atk import remap_turbo as rt
 
 
 class AtkBridge(QObject):
     presenceChanged = Signal()      # present / permission / battery / charging changed
     inputChanged = Signal()         # live buttons / sticks / triggers changed
+    settingsChanged = Signal()      # the pad's settings were (re)read, or failed
+    pendingChanged = Signal()       # staged (unsaved) edits changed
+    applyStatusChanged = Signal()   # Save result text / busy flag changed
+    _applyDone = Signal(str)
     _probeDone = Signal(bool, str, int, bool)
+    _settingsDone = Signal('QVariantMap', str)
 
     POLL_MS = 3000
 
@@ -41,7 +49,16 @@ class AtkBridge(QObject):
         self._charging = False
         self._seq = kl.Sequence()
         self._running = False
+        self._io = threading.Lock()     # one receiver transaction at a time
+        self._settings = {}             # last read of every settings group (QML-ready)
+        self._settings_status = ''
+        self._loading = False
+        self._staged = {}               # group -> full new value (sticks / triggers)
+        self._apply_status = ''
+        self._applying = False
+        self._applyDone.connect(self._on_apply)
         self._probeDone.connect(self._on_probe)
+        self._settingsDone.connect(self._on_settings)
         self._input = kl.new_input_state()       # written by the reader thread
         self._input_lock = threading.Lock()
         self._shown = kl.new_input_state()       # what QML sees (GUI thread)
@@ -58,7 +75,7 @@ class AtkBridge(QObject):
 
     # ------------------------------------------------------------ worker side
     @staticmethod
-    def _probe(seq):
+    def _probe(seq, io=None):
         """(present, permission, battery, charging) from one look at the receiver."""
         node, ok = kl.find_receiver()
         if node is None:
@@ -66,7 +83,11 @@ class AtkBridge(QObject):
         if not ok:
             return True, 'no-access', -1, False
         try:
-            reply = kl.query_battery(node, seq)
+            if io is None:
+                reply = kl.query_battery(node, seq)
+            else:
+                with io:
+                    reply = kl.query_battery(node, seq)
         except OSError:
             reply = None
         if reply is None:
@@ -80,7 +101,7 @@ class AtkBridge(QObject):
 
         def work():
             try:
-                self._probeDone.emit(*self._probe(self._seq))
+                self._probeDone.emit(*self._probe(self._seq, self._io))
             finally:
                 self._running = False
         threading.Thread(target=work, daemon=True).start()
@@ -92,6 +113,13 @@ class AtkBridge(QObject):
         self._present, self._permission, self._battery, self._charging = new
         if changed:
             self.presenceChanged.emit()
+        # read the settings once the pad answers; forget them when it goes away
+        if present and permission == 'ok' and battery >= 0 and not self._settings:
+            self.reloadSettings()
+        elif not present and self._settings:
+            self._settings = {}
+            self._settings_status = ''
+            self.settingsChanged.emit()
         # every probe, not only on a change: the evdev node can appear a moment
         # after the receiver, and the reader stops itself on unplug
         if present and not self._reader_alive:
@@ -100,6 +128,168 @@ class AtkBridge(QObject):
             self._input_timer.start()
         elif not present:
             self._input_timer.stop()
+
+    # --------------------------------------------------------------- settings
+    @staticmethod
+    def _qml(v):
+        """Plain QML-friendly copy: tuples -> lists, int dict keys -> str."""
+        if isinstance(v, dict):
+            return {str(k): AtkBridge._qml(x) for k, x in v.items()}
+        if isinstance(v, (list, tuple)):
+            return [AtkBridge._qml(x) for x in v]
+        return v
+
+    @staticmethod
+    def _view(cfg):
+        """Ready-to-show rows for the pages, next to the raw groups."""
+        name = lambda c: rt.BUTTONS.get(c) or mf.KEY_NAMES.get(c) or f'code {c}'  # noqa: E731
+        view = {'remapRows': [], 'turboRows': [], 'macros': []}
+        after = cfg.get('remap') or [0] * len(rt.FRONT_KEYS)
+        for src, dst in zip(rt.FRONT_KEYS, after):
+            view['remapRows'].append({'key': name(src),
+                                      'to': name(dst) if dst and dst != src else ''})
+        turbo = cfg.get('turbo') or {}
+        for i, key in enumerate(rt.FRONT_KEYS):
+            view['turboRows'].append({'key': name(key),
+                                      'turbo': bool((turbo.get('turbo') or [0] * 24)[i]),
+                                      'auto': bool((turbo.get('auto') or [0] * 24)[i])})
+        view['turboSpeed'] = turbo.get('speed_ms', 0)
+        keys = cfg.get('macro_keys') or list(mf.MACRO_KEYS)
+        for slot, m in sorted((cfg.get('macros') or {}).items()):
+            steps = []
+            for st in m.get('steps', []):
+                held = []
+                for k, v in zip(keys, st['states']):
+                    if k in mf.STICK_KEYS and v:
+                        held.append(f'{name(k)} {mf.DIRECTIONS[v]}')
+                    elif k not in mf.STICK_KEYS and v:
+                        held.append(name(k))
+                steps.append({'keys': ' + '.join(held) or '—', 'time': st['time']})
+            view['macros'].append({'slot': slot, 'cycle': m.get('cycle_time', 0),
+                                   'press': m.get('burst_mode', 0) == mf.BURST_PRESS,
+                                   'steps': steps})
+        return view
+
+    @Slot()
+    def reloadSettings(self):
+        if self._loading:
+            return
+        self._loading = True
+        self._settings_status = 'Reading the pad…'
+        self.settingsChanged.emit()
+
+        def work():
+            try:
+                node, ok = kl.find_receiver()
+                if node is None or not ok:
+                    raise OSError('receiver not available')
+                with self._io, device.Session(node, self._seq) as s:
+                    cfg = device.read_settings(s)
+                cfg['view'] = self._view(cfg)
+                self._settingsDone.emit(self._qml(cfg), '')
+            except Exception as e:      # noqa: BLE001 - shown to the user
+                self._settingsDone.emit({}, f'Could not read the pad: {e}')
+        threading.Thread(target=work, daemon=True).start()
+
+    def _on_settings(self, cfg, error):
+        self._loading = False
+        if cfg:
+            self._settings = dict(cfg)
+        self._settings_status = error
+        self.settingsChanged.emit()
+
+    @Property('QVariantMap', notify=settingsChanged)
+    def settings(self):
+        return self._settings
+
+    # ------------------------------------------------------ staged edits / Save
+    EDITABLE = ('sticks', 'triggers')
+
+    @Slot(str, str, str, int)
+    def setAxis(self, group, side, field, value):
+        """Stage one stick/trigger field; a value equal to the pad's cancels it."""
+        base = self._settings.get(group)
+        if group not in self.EDITABLE or not base or side not in base or field not in base[side]:
+            return
+        new = self._staged.get(group) or {k: dict(v) for k, v in base.items()}
+        new[side][field] = max(0, min(255, int(value)))
+        if new == base:
+            self._staged.pop(group, None)
+        else:
+            self._staged[group] = new
+        self.pendingChanged.emit()
+
+    @Property('QVariantMap', notify=pendingChanged)
+    def effective(self):
+        """The settings as they will be after Save (staged edits overlaid)."""
+        out = dict(self._settings)
+        out.update(self._staged)
+        return out
+
+    @Property(int, notify=pendingChanged)
+    def pendingCount(self):
+        n = 0
+        for group, new in self._staged.items():
+            base = self._settings.get(group, {})
+            n += sum(1 for side in new for f in new[side]
+                     if base.get(side, {}).get(f) != new[side][f])
+        return n
+
+    @Slot()
+    def discardConfig(self):
+        if self._staged:
+            self._staged = {}
+            self.pendingChanged.emit()
+
+    @Slot()
+    def applyConfig(self):
+        """Write every staged group, each verified (device.apply_group)."""
+        if self._applying or not self._staged:
+            return
+        staged = dict(self._staged)
+        self._applying = True
+        self._apply_status = 'Saving…'
+        self.applyStatusChanged.emit()
+
+        def work():
+            msgs = []
+            try:
+                node, ok = kl.find_receiver()
+                if node is None or not ok:
+                    raise OSError('receiver not available')
+                base = os.environ.get('XDG_DATA_HOME') or os.path.expanduser('~/.local/share')
+                rdir = os.path.join(base, 'deadband', 'controller-backups')
+                with self._io, device.Session(node, self._seq) as sess:
+                    for group, new in staged.items():
+                        ok, msg = device.apply_group(sess, group, new, rdir)
+                        msgs.append(msg)
+                        if not ok:
+                            break
+            except Exception as e:      # noqa: BLE001 - shown to the user
+                msgs.append(f'Save refused: {e}')
+            self._applyDone.emit(' · '.join(msgs))
+        threading.Thread(target=work, daemon=True).start()
+
+    def _on_apply(self, message):
+        self._applying = False
+        self._apply_status = message
+        self._staged = {}
+        self.applyStatusChanged.emit()
+        self.pendingChanged.emit()
+        self._settings = {}             # re-read: the page shows what the pad holds now
+        self.reloadSettings()
+
+    @Property(str, notify=applyStatusChanged)
+    def applyStatus(self):
+        return self._apply_status
+
+    @Property(bool, notify=applyStatusChanged)
+    def applying(self):
+        return self._applying
+
+    @Property(str, notify=settingsChanged)
+    def settingsStatus(self):
+        return self._settings_status
 
     # ------------------------------------------------------------- live input
     def _start_reader(self):
