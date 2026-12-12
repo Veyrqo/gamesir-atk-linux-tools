@@ -33,8 +33,8 @@ Item {
         // staged/read settings change (Discard, Read again, Save, reset).
         function sync() {
             if (d.midpoint_dead_zone === undefined) return
-            cdz.value = d.midpoint_dead_zone
-            edz.value = d.edge_dead_zone
+            dz.lo = d.midpoint_dead_zone
+            dz.hi = 100 - d.edge_dead_zone
             curve.setPoints([[d.x1, d.y1], [d.x2, d.y2]])
             xr.checked = !!d.x_reverse; yr.checked = !!d.y_reverse; sw.checked = !!d.exchange
         }
@@ -62,22 +62,16 @@ Item {
                 spacing: 12
                 Card {
                     Layout.fillWidth: true
-                    title: qsTranslate("UI", "Centre dead zone")
-                    headerValue: (side.d.midpoint_dead_zone ?? 0) + "%"
-                    AccentSlider {
-                        id: cdz
-                        width: parent.width; from: 0; to: 40
-                        onMoved: side.set("midpoint_dead_zone", value)
-                    }
-                }
-                Card {
-                    Layout.fillWidth: true
-                    title: qsTranslate("UI", "Outer dead zone")
-                    headerValue: (side.d.edge_dead_zone ?? 0) + "%"
-                    AccentSlider {
-                        id: edz
-                        width: parent.width; from: 0; to: 40
-                        onMoved: side.set("edge_dead_zone", value)
+                    title: qsTranslate("UI", "Deadzone")
+                    headerValue: (side.d.midpoint_dead_zone ?? 0) + "–" + (100 - (side.d.edge_dead_zone ?? 0))
+                    // Min = the pad's centre dead zone, Max = 100 - its outer dead zone
+                    RangeSlider {
+                        id: dz
+                        width: parent.width; from: 0; to: 100; lo: 0; hi: 100
+                        onMoved: function (lo, hi) {
+                            side.set("midpoint_dead_zone", lo)
+                            side.set("edge_dead_zone", 100 - hi)
+                        }
                     }
                 }
                 Card {

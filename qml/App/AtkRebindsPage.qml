@@ -6,13 +6,53 @@ import QtQuick.Layouts
 // selected one on the right, then its turbo flags and the shared turbo speed.
 // Edits stage the whole "remap" / "turbo" group and land on Save.
 // UNVERIFIED (see vendors/atk): which turbo list is "turbo" and which "auto".
+// The four back paddles follow the front keys: on the ATK they are macro slots,
+// so assigning one stages a one-step "while held" macro holding that key.
 Item {
     id: page
-    property int sel: 0                          // index into atk.frontKeys
+    property int sel: 0                          // 0..15 front key, 16..19 paddle
     readonly property var keys: atk.frontKeys
-    readonly property int selCode: keys[sel] || 0
+    readonly property bool paddleSel: sel >= keys.length
+    readonly property int selCode: paddleSel ? 0 : (keys[sel] || 0)
     readonly property var remap: (atk.effective || {}).remap || []
     readonly property var turbo: (atk.effective || {}).turbo || ({})
+    readonly property var macros: (atk.effective || {}).macros || ({})
+    readonly property var macroKeys: (atk.effective || {}).macro_keys || []
+    readonly property var paddleSlots: Object.keys(macros).sort(function (a, b) { return Number(a) - Number(b) })
+    readonly property string selSlot: paddleSel ? (paddleSlots[sel - keys.length] || "") : ""
+    // factory paddle mapping read from the pad: L3, R3, Up, Down
+    readonly property var paddleDefaults: ({ "0": 11, "1": 12, "6": 14, "7": 13 })
+
+    // what a paddle sends: its single held key (code), 0 = nothing, -1 = a real macro
+    function paddleTarget(slot) {
+        var m = macros[slot]
+        if (!m || !m.steps || m.steps.length === 0) return 0
+        if (m.steps.length > 1) return -1
+        var held = []
+        for (var i = 0; i < macroKeys.length; i++) {
+            var v = m.steps[0].states[i] || 0
+            if (!v) continue
+            if (macroKeys[i] === 18 || macroKeys[i] === 19) return -1
+            held.push(macroKeys[i])
+        }
+        return held.length === 1 ? held[0] : (held.length === 0 ? 0 : -1)
+    }
+    function paddleLabel(slot) {
+        var t = paddleTarget(slot)
+        return t > 0 ? keyName(t) : (t < 0 ? qsTranslate("UI", "macro") : qsTranslate("UI", "nothing"))
+    }
+    function assignPaddle(code) {
+        var m = macros[selSlot]
+        var idx = macroKeys.indexOf(code)
+        if (!m || idx < 0) return
+        var c = JSON.parse(JSON.stringify(m))
+        var states = macroKeys.map(function () { return 0 })
+        states[idx] = 1
+        var time = (c.steps && c.steps.length === 1) ? c.steps[0].time : 200
+        c.steps = [{ states: states, time: time }]
+        c.burst_mode = 0
+        atk.stageGroup("macro:" + selSlot, c)
+    }
 
     function keyName(code) { return atk.keyNames[String(code)] || ("code " + code) }
     // 0 = default; a key mapped to itself is shown as default too
@@ -96,6 +136,31 @@ Item {
                             TapHandler { onTapped: page.sel = src.index }
                         }
                     }
+                    // back paddles (macro slots), after the 16 front keys
+                    Repeater {
+                        model: page.paddleSlots
+                        delegate: Rectangle {
+                            id: pad
+                            required property string modelData
+                            required property int index
+                            readonly property int selIndex: page.keys.length + index
+                            width: (listCard.width - 2 * Theme.pad - 6) / 2; height: 30; radius: 6
+                            color: page.sel === selIndex ? Theme.cardHover : Theme.button
+                            border.color: page.sel === selIndex ? Theme.accent : Theme.cardBorder
+                            border.width: 1
+                            Text {
+                                anchors.left: parent.left; anchors.leftMargin: 8
+                                anchors.right: parent.right; anchors.rightMargin: 8
+                                anchors.verticalCenter: parent.verticalCenter
+                                elide: Text.ElideRight
+                                text: qsTranslate("UI", "Paddle %1").arg(pad.index + 1)
+                                      + "  →  " + page.paddleLabel(pad.modelData)
+                                color: Theme.text
+                                font.family: Theme.fontFamily; font.pixelSize: Theme.fontS
+                            }
+                            TapHandler { onTapped: page.sel = pad.selIndex }
+                        }
+                    }
                 }
                 Text {
                     width: listCard.width - 2 * Theme.pad; wrapMode: Text.WordWrap
@@ -112,29 +177,44 @@ Item {
 
                 Card {
                     id: assignCard
-                    title: qsTranslate("UI", "Assign — ") + page.keyName(page.selCode)
+                    title: qsTranslate("UI", "Assign — ")
+                           + (page.paddleSel ? qsTranslate("UI", "Paddle %1").arg(page.sel - page.keys.length + 1)
+                                             : page.keyName(page.selCode))
                     Layout.fillWidth: true
                     Flow {
                         width: assignCard.width - 2 * Theme.pad; spacing: 6
                         PillButton {
                             label: qsTranslate("UI", "Default")
-                            highlight: page.targetCode(page.sel) === 0
-                            onClicked: page.assign(0)
+                            highlight: page.paddleSel
+                                       ? page.paddleTarget(page.selSlot) === page.paddleDefaults[page.selSlot]
+                                       : page.targetCode(page.sel) === 0
+                            onClicked: page.paddleSel ? page.assignPaddle(page.paddleDefaults[page.selSlot])
+                                                      : page.assign(0)
                         }
                         Repeater {
                             model: page.keys
                             delegate: PillButton {
                                 required property int modelData
                                 label: page.keyName(modelData)
-                                highlight: page.targetCode(page.sel) === modelData
-                                onClicked: page.assign(modelData)
+                                highlight: page.paddleSel ? page.paddleTarget(page.selSlot) === modelData
+                                                          : page.targetCode(page.sel) === modelData
+                                onClicked: page.paddleSel ? page.assignPaddle(modelData) : page.assign(modelData)
                             }
                         }
+                    }
+                    Text {
+                        visible: page.paddleSel
+                        width: assignCard.width - 2 * Theme.pad; wrapMode: Text.WordWrap
+                        text: page.paddleTarget(page.selSlot) < 0
+                              ? qsTranslate("UI", "This paddle runs a macro; picking a key here replaces it. Edit macros in the Macros tab.")
+                              : qsTranslate("UI", "Which paddle is which on the pad is not verified yet.")
+                        color: Theme.textFaint; font.family: Theme.fontFamily; font.pixelSize: Theme.fontS
                     }
                 }
 
                 Card {
                     id: turboCard
+                    visible: !page.paddleSel
                     title: qsTranslate("UI", "Turbo — ") + page.keyName(page.selCode)
                     Layout.fillWidth: true
                     Repeater {
