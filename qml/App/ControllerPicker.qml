@@ -68,20 +68,11 @@ Item {
             anchors.left: root.canPick ? parent.left : undefined
             anchors.leftMargin: 12
             spacing: 8
-            // mouse glyph when the mouse is the active device, else the controller's
-            // wired/wireless indicator
+            // mouse glyph for the mouse; every controller (GameSir or ATK) shows
+            // the same gamepad glyph
             Text {
-                visible: root.mouseActive || root.atkActive
                 anchors.verticalCenter: parent.verticalCenter
-                text: root.atkActive ? "🎮" : "🖱"; font.pixelSize: 14; color: Theme.accent
-            }
-            ConnIcon {
-                visible: !root.mouseActive && !root.atkActive
-                anchors.verticalCenter: parent.verticalCenter
-                property var cur: root.entryFor(root.current)
-                wired: cur ? cur.wired : null
-                live: cur ? cur.live : true
-                tint: (cur && !cur.live) ? Theme.warn : Theme.accent
+                text: root.mouseActive ? "🖱" : "🎮"; font.pixelSize: 14; color: Theme.accent
             }
             Text {
                 id: txt
@@ -131,12 +122,10 @@ Item {
                         anchors.left: parent.left; anchors.leftMargin: 10
                         anchors.right: parent.right; anchors.rightMargin: 10
                         spacing: 8
-                        ConnIcon {
+                        Text {
                             anchors.verticalCenter: parent.verticalCenter
-                            wired: modelData.wired
-                            live: modelData.live
-                            tint: parent.parent.sel ? Theme.textOnAccent
-                                                    : (modelData.live ? Theme.text : Theme.warn)
+                            text: "🎮"; font.pixelSize: 14
+                            color: parent.parent.sel ? Theme.textOnAccent : Theme.accent
                         }
                         Text {
                             anchors.verticalCenter: parent.verticalCenter
