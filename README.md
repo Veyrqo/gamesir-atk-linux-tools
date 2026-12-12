@@ -2,6 +2,138 @@
   <img src="docs/screenshots/banner.png" width="900" alt="Deadband — controllers and mice, configured on Linux">
 </p>
 
+# Deadband + ATK Axe Pro (fork)
+
+> This is a fork of **[Deadband](https://github.com/broroeror/gamesir-linux-tools)**
+> by broroeror. It adds the **ATK Axe Pro** controller and a few fixes for the
+> **GameSir G7 Pro 8K PC (Aimlabs Edition)**. It is based on upstream Deadband
+> as of commit `d8f691c` (2026-12-08); newer upstream changes are not merged
+> yet. The upstream README from that point follows below the line.
+
+**Türkçe özet:** Bu fork, Linux'ta resmî ayar uygulaması olmayan ATK Axe Pro
+kolunu Deadband'e ekler: tuş atama, arka paddle'lar, turbo, çubuk/tetik ölü
+bölgesi ve eğrisi, titreşim, ışık ve makrolar, hepsi kolun kendi hafızasına
+yazılır. GameSir G7 Pro 8K için şarj göstergesi ve profil başına ışık hataları
+düzeltildi. İki kol tek pencerede, hangisini kullanıyorsan o gösterilir.
+
+## Why this fork
+
+The goal was to set up two controllers on Linux without booting Windows: a
+GameSir G7 Pro 8K PC (Aimlabs Edition) and an ATK Axe Pro. Deadband already
+handled the GameSir well. The ATK Axe Pro had no Linux tool at all: ATK HUB
+configures the pad only in its Windows desktop app, and the browser version
+does not show the controller. This fork puts both pads in one app.
+
+## What this fork adds
+
+### ATK Axe Pro support (new)
+
+Over its 2.4 GHz receiver (`413d:2131`), with tabs laid out like the GameSir
+pages:
+
+- **Rebinds** — the 16 front buttons on a controller picture, the four back
+  paddles (L4 / R4 / L5 / R5), Turbo and Auto turbo per button, turbo speed.
+- **Sticks** and **Triggers** (two tabs) — dead zone as one 0–100 range slider, response curve
+  presets taken from ATK HUB (Linear, Immediate, Delayed) or a custom curve you
+  drag, invert X / Y, swap sticks, swap LT / RT, and a live preview.
+- **Vibration** — strength of both motors, with test buttons (through the
+  kernel's force feedback).
+- **Lights** — the pad's single light zone: colour, brightness, breathing, off;
+  plus auto power off.
+- **Macros** — the back-paddle slots: step sequences, on press / while held,
+  cycle time.
+
+The top bar shows the connection and the battery. The pad reports its battery
+in four steps only (0 / 33 / 67 / 100 %).
+
+Settings are stored on the pad itself (a stick setting was checked to survive a
+power cycle). Every Save reads the group first, writes a recovery file to
+`~/.local/share/deadband/controller-backups/`, writes, reads the group back
+(with one retry), and writes the old values back if the read-back does not
+match. Writing and reading
+back each settings group was tested on a real Axe Pro.
+
+The pad speaks ATK's "KeyLinker" protocol. Its packet format was worked out
+from the protocol library inside ATK HUB 3.2.36, for interoperability. The code
+in `vendors/atk/` is our own; from ATK's library it takes only the protocol
+constants needed to talk to the pad (a CRC table and the scramble keys).
+The BLE KeyLinker notes in [x20ctl](https://github.com/AmjadAAYD/x20ctl) helped
+recognise the packet format.
+
+**Known limits**
+
+- In the charging dock the receiver switches to an update mode (`1a34:f517`).
+  Deadband never opens that device: the pad is listed as "In dock", and its
+  settings can be read once it is out of the dock.
+- After the computer boots, the receiver's settings channel can stop answering
+  (writes time out) until the receiver is unplugged and plugged back in. The
+  app shows this hint when the pad doesn't answer.
+- The pad does not report back-paddle presses on their own. A paddle lights up
+  in the live view whenever its bound button is pressed, so it also lights up
+  when you press that button itself.
+- Which motor is left and which is right is not verified.
+- Only the 2.4 GHz receiver is supported. Wired mode and the non-Pro Axe have
+  not been tried.
+
+### GameSir G7 Pro 8K PC fixes
+
+- **Charging indicator** — also read from byte 30 of the status report
+  (bits 0 and 4), because byte 35 never changes on the 8K. Reported upstream in
+  [#89](https://github.com/broroeror/gamesir-linux-tools/issues/89); upstream
+  has since fixed it as well.
+- **Lighting per profile** — the pad keeps a separate lighting record for each
+  of its four profiles and shows the active profile's. Deadband wrote only
+  profile 1's record, so lighting changes seemed to do nothing on P2–P4. Now
+  the selected profile's record is edited, and backups include all four.
+- **Clearer Save error** — when a Save gets no register reply, the message now
+  says why: a docked or sleeping pad answers no reads.
+
+### Both pads in one window
+
+The device picker lists both pads and follows the one you use: press a button
+on the ATK and Deadband switches to it; press one on the GameSir and it switches
+back (switching back has not been tried on hardware yet). The GameSir is shown
+first when both are available. A pad sitting in its charging dock stays in the
+list as "In dock", for both the ATK and the GameSir.
+
+## Installing this fork
+
+The AUR package `deadband-git` builds upstream Deadband, so install this fork
+from a checkout. The steps are upstream's "Any distro" install with this
+repository and one extra udev rule:
+
+```sh
+sudo pacman -S --needed python pyside6 python-hidapi libusb   # Arch; other distros: see "Any distro" below
+git clone https://github.com/Veyrqo/gamesir-atk-linux-tools.git
+cd gamesir-atk-linux-tools
+./install.sh
+```
+
+`install.sh` offers to install the GameSir udev rule only. For the ATK Axe Pro,
+add its rule yourself:
+
+```sh
+sudo cp 71-atk.rules /etc/udev/rules.d/
+sudo udevadm control --reload-rules && sudo udevadm trigger
+```
+
+Then unplug and replug the ATK receiver. `deadband --doctor` checks access to
+the GameSir devices; it does not know the ATK receiver yet.
+
+## Tested on
+
+- GameSir G7 Pro 8K PC, Aimlabs Edition, over its 2.4 GHz dongle (`3537:10c6`)
+- ATK Axe Pro over its 2.4 GHz receiver (`413d:2131`)
+- CachyOS (Arch-based), KDE Plasma on Wayland
+
+## Credits and license
+
+Deadband and all of its GameSir and Logitech support are the work of
+[broroeror](https://github.com/broroeror/gamesir-linux-tools). This fork keeps
+the MIT license. It is not affiliated with GameSir or ATK.
+
+---
+
 # Deadband — a Linux configuration app for controllers and mice
 
 A Linux GUI for gaming input devices, driven over each device's vendor (hidraw)
