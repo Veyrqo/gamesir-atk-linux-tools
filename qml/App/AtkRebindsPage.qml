@@ -106,7 +106,9 @@ Item {
 
     // Connection problems (what the Status tab used to say), shown only when
     // there is one: the battery and connection otherwise live in the top bar.
-    readonly property string problem: !atk.present
+    readonly property string problem: atk.permission === "docked"
+        ? qsTranslate("UI", "In dock. Take the pad out of the dock to read and change its settings.")
+        : !atk.present
         ? qsTranslate("UI", "Not connected. In the charging dock the receiver switches to its update mode and Deadband leaves it alone; take the pad out of the dock.")
         : atk.permission === "no-access"
         ? qsTranslate("UI", "The receiver is connected, but this user can't open it. Install the ATK udev rule from the Deadband folder (its header shows how), then replug the receiver.")

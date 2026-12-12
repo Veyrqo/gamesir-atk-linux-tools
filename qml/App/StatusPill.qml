@@ -55,8 +55,10 @@ Row {
 
     // Wrong-mode warning: a compact ⚠ chip that never grows the bar (so it can't
     // push the settings gear off-screen); the full guidance shows on hover.
+    // A docked 8K reads as "not in Xbox mode" only because its dongle drops to
+    // the idle id; "In dock" already says what's going on, so no ⚠ then.
     Item {
-        visible: bridge.connected && !bridge.modeOk
+        visible: bridge.connected && !bridge.modeOk && !bridge.selectedDocked
         anchors.verticalCenter: parent.verticalCenter
         implicitWidth: 26; implicitHeight: 22
         Rectangle {
