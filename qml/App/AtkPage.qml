@@ -27,7 +27,7 @@ Item {
                           : atk.permission === "no-access"
                           ? qsTranslate("UI", "The receiver is connected, but this user can't open it. Install the ATK udev rule from the Deadband folder (its header shows how), then replug the receiver.")
                           : atk.battery < 0
-                          ? qsTranslate("UI", "Receiver connected, but the pad didn't answer. Turn the pad on.")
+                          ? qsTranslate("UI", "Receiver connected, but the pad didn't answer. Turn the pad on. If it is on, unplug the receiver and plug it back in: after the computer starts, its settings channel can stay stuck until then.")
                           : qsTranslate("UI", "Connected over the 2.4 GHz receiver.")
                     color: atk.present && atk.permission === "ok" && atk.battery >= 0 ? Theme.textDim : Theme.warn
                     font.family: Theme.fontFamily; font.pixelSize: Theme.fontM

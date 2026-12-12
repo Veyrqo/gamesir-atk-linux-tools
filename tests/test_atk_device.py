@@ -67,6 +67,20 @@ class ReadSettingsTest(unittest.TestCase):
         with self.assertRaises(device.AtkError):
             s.transact(bytes([0x31, 6, 0, 0, 0, 0]))
 
+    def test_a_page_the_pad_never_answers_ends_the_read(self):
+        # seen on the pad: the macro reply's length byte sometimes says 7 steps
+        # while page 0 holds the only step and pages 1-2 get no answer
+        class Pad(FakeSession):
+            def transact(self, plain):
+                if plain[0] == 0xB5 and plain[4] > 0:
+                    raise device.AtkError('no reply to 0xb5')
+                if plain[0] == 0xB5 and plain[5] == 7:
+                    return H('19 0d 00 a4 07 28 00 88 01 00 28 00 6c')
+                return super().transact(plain)
+        m = device._read_macro(Pad(), 7)
+        self.assertEqual(len(m['steps']), 1)
+        self.assertEqual(m['steps'][0]['time'], 200)
+
 
 class FakeStickPad:
     """Holds the 14 stick bytes; answers 0xB1 reads, applies 0x31 writes
