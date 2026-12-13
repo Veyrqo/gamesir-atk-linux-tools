@@ -261,12 +261,18 @@ def main():
     engine.addImportPath(qml_dir)
     bridge = GamesirBridge()
     engine.rootContext().setContextProperty('bridge', bridge)
-    # the other two bridges Main.qml reads, as deadband.main() sets them; the ATK
-    # one without its worker (it would open the receiver), the mouse one only
-    # enumerates. Without them every atk./mouse. binding failed unseen.
+    # the other two bridges Main.qml reads, as deadband.main() sets them, but
+    # inert: the ATK one without its worker (it would open the receiver), the
+    # mouse one without its first read and hotplug poll (they open a connected
+    # G502 X and talk HID++ to it, racing a running Deadband for the replies).
+    # Without them every atk./mouse. binding failed unseen.
+    from unittest.mock import patch
     from mouse_bridge import MouseBridge
     from atk_bridge import AtkBridge
-    mouse, atk = MouseBridge(), AtkBridge(start=False)
+    with patch.object(MouseBridge, 'refresh', lambda self: None):
+        mouse = MouseBridge()
+    mouse._timer.stop()
+    atk = AtkBridge(start=False)
     engine.rootContext().setContextProperty('mouse', mouse)
     engine.rootContext().setContextProperty('atk', atk)
     qml_warnings = []

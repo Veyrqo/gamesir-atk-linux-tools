@@ -275,9 +275,10 @@ udev rule isn't applying, or the compositor grabbed the sticks. Start here.
   automatically. For `3537:1022`, hold **SHARE + MENU (☰)** together — note this also resets the active profile's remaps and the Shift layer, to expose
   wired `3537:109b` or dongle `3537:109c`. Use the Start / pause mode control for
   the other supported GameSir controllers. The header shows the appropriate warning.
-- **Is the udev rule installed and applied?** From the repo directory:
+- **Is the udev rule installed and applied?** From the repo directory
+  (`71-atk.rules` is the ATK Axe Pro receiver's):
   ```sh
-  sudo cp 70-gamesir.rules /etc/udev/rules.d/
+  sudo cp 70-gamesir.rules 71-atk.rules /etc/udev/rules.d/
   sudo udevadm control --reload-rules && sudo udevadm trigger
   ```
   Unplug and replug the controller, then confirm its node has a `user:<you>:rw-`
