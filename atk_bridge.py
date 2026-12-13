@@ -351,6 +351,12 @@ class AtkBridge(QObject):
             return n + abs(len(a) - len(b))
         return 0 if a == b else 1
 
+    def _in_running_save(self, group):
+        """True while a Save is writing `group`: going back to the pad's old value
+        then is a real edit (the Save is about to change the pad), so it stays
+        staged instead of cancelling."""
+        return self._applying and group in self._apply_snapshot
+
     @Slot(str, 'QVariant')
     def stageGroup(self, group, value):
         """Stage a whole edited group (vibration, lights, remap, turbo, macro:N).
@@ -361,7 +367,7 @@ class AtkBridge(QObject):
         if base is None or value is None:
             return
         new = self._norm(value)
-        if self._diff(new, base) == 0:
+        if self._diff(new, base) == 0 and not self._in_running_save(group):
             self._staged.pop(group, None)
         else:
             self._staged[group] = new
@@ -387,7 +393,7 @@ class AtkBridge(QObject):
             return
         new = self._staged.get(group) or {k: dict(v) for k, v in base.items()}
         new[side][field] = max(0, min(255, int(value)))
-        if new == base:
+        if new == base and not self._in_running_save(group):
             self._staged.pop(group, None)
         else:
             self._staged[group] = new

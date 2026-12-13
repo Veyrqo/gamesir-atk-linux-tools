@@ -171,6 +171,15 @@ class AtkBridgeTest(unittest.TestCase):
         self.assertEqual(list(b._staged), ['sticks'])
         self.assertEqual(b._staged['sticks']['left']['midpoint_dead_zone'], 20)
 
+    def test_moving_back_to_the_pads_value_during_save_is_kept(self):
+        # Save writes 6; meanwhile the slider goes back to the pad's 5. That is a
+        # real edit once 6 lands, so it must stay staged for the next Save.
+        b = self.staged_bridge()
+        self.save(b, {'sticks': True, 'motor': True},
+                  edit_during=lambda: b.setAxis('sticks', 'left', 'midpoint_dead_zone', 5))
+        self.assertEqual(list(b._staged), ['sticks'])
+        self.assertEqual(b._staged['sticks']['left']['midpoint_dead_zone'], 5)
+
     def test_stage_group_counts_cancels_and_overlays_macros(self):
         b = AtkBridge(start=False)
         motor = {'motor1': 0, 'motor2': 0, 'motor3': 0, 'motor4': 0, 'autoShutdownTime': 5}
