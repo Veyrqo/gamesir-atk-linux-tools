@@ -152,8 +152,13 @@ Window {
         for (var k in b) if (b[k]) return true
         return bridge.dpad !== "neutral" || bridge.leftTrigger > 0.5 || bridge.rightTrigger > 0.5
     }
+    // A GameSir picked by hand stays shown although it is docked / off: the
+    // auto pick waits until the GameSir is usable again or the ATK is chosen.
+    property bool keepController: false
     function autoPick() {
-        if (win.activeDevice === "controller" && !(bridge.connected && bridge.modeOk)
+        if (bridge.connected && bridge.modeOk)
+            win.keepController = false
+        if (!win.keepController && win.activeDevice === "controller" && !(bridge.connected && bridge.modeOk)
                 && atk.present && atk.battery >= 0)
             win.activeDevice = "atk"
     }
@@ -166,8 +171,10 @@ Window {
                 win.autoPick()
         }
         function onInputChanged() {
-            if (win.activeDevice === "controller" && win.atkPressed())
+            if (win.activeDevice === "controller" && win.atkPressed()) {
+                win.keepController = false
                 win.activeDevice = "atk"
+            }
         }
     }
     Connections {
@@ -466,9 +473,10 @@ Window {
                     atkActive: win.activeDevice === "atk"
                     onPickController: function (id) {
                         bridge.selectController(id); win.activeDevice = "controller"
+                        win.keepController = true
                     }
                     onPickMouse: win.activeDevice = "mouse"
-                    onPickAtk: win.activeDevice = "atk"
+                    onPickAtk: { win.keepController = false; win.activeDevice = "atk" }
                 }
 
                 // Expand only once the full-width bar actually fits. MEASURED: expanded
