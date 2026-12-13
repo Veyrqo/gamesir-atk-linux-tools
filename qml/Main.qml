@@ -1076,7 +1076,9 @@ Window {
             // unplugged, off or docked its pages are covered; its unsaved edits
             // were dropped by the bridge. Gone as soon as it is back.
             PadAwayOverlay {
-                visible: !bridge.reachable && !(bridge.hasConfigSession && !bridge.configClaimed)
+                // an access problem has its own banner above (found, can't open)
+                visible: !bridge.reachable && bridge.accessProblem.length === 0
+                         && !(bridge.hasConfigSession && !bridge.configClaimed)
                 message: bridge.selectedDocked
                          ? qsTranslate("UI", "In dock. Take the pad out of the dock to read and change its settings.")
                          : qsTranslate("UI", "No controller. Plug the pad in or turn it on to read and change its settings.")

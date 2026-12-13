@@ -82,10 +82,18 @@ class GamesirUnreachableTest(unittest.TestCase):
         state.update(self.saved)
 
     def test_docking_drops_the_edits(self):
+        self.b._m_dirty = True                      # a gyro edit too
+        self.b._m = {'gyro': {'a': 9}}
+        self.b._m_loaded = {'gyro': {'a': 1}}
+        loaded = []
+        self.b.configLoaded.connect(lambda: loaded.append(1))
         state['controllers'][0]['docked'] = True
         self.b._poll_status()
         self.assertEqual(self.b._pending, {})
         self.assertFalse(self.b.reachable)
+        # as Discard: the pages snap back and the motion edit is undone
+        self.assertEqual(loaded, [1])
+        self.assertEqual((self.b._m, self.b._m_dirty), ({'gyro': {'a': 1}}, False))
 
     def test_disconnecting_drops_the_edits(self):
         state['connected'] = False

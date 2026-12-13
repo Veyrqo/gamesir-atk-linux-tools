@@ -394,9 +394,9 @@ class GamesirBridge(QObject):
         if reachable != self._reachable:
             self._reachable = reachable
             self.reachableChanged.emit()
-        if not reachable and self._pending and not self._backup_busy:
-            self._pending = {}
-            self.pendingChanged.emit()
+        if (not reachable and (self._pending or self._m_dirty or self._m_init)
+                and not self._backup_busy):
+            self.discardConfig()    # as Discard: pages and motion edits back to the pad's
 
     SN_BATTERY_INTERVAL = 60.0          # s; each read blocks on the pad's reply
 
