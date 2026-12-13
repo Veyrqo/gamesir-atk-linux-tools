@@ -241,7 +241,11 @@ def _send_write(s, plain):
 def _save_recovery(directory, group, old):
     import json
     os.makedirs(directory, exist_ok=True)
-    path = os.path.join(directory, time.strftime(f'atk_{group}_before_apply_%Y%m%d-%H%M%S.json'))
+    stem = os.path.join(directory, time.strftime(f'atk_{group}_before_apply_%Y%m%d-%H%M%S'))
+    path, n = stem + '.json', 1
+    while os.path.exists(path):         # a second Save in the same second keeps both
+        n += 1
+        path = f'{stem}-{n}.json'
     with open(path, 'w', encoding='utf-8') as f:
         json.dump({'device': 'ATK Axe Pro', 'group': group, 'settings': old}, f, indent=2)
         f.flush()

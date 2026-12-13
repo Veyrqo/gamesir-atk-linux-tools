@@ -236,6 +236,12 @@ class ApplyGroupTest(unittest.TestCase):
         self.assertIn('original settings restored', msg)
         self.assertEqual(pad.data, self.START)
 
+    def test_two_snapshots_in_one_second_both_stay(self):
+        a = device._save_recovery(self.tmp.name, 'motor', {'motor1': 1})
+        b = device._save_recovery(self.tmp.name, 'motor', {'motor1': 2})
+        self.assertNotEqual(a, b)
+        self.assertEqual(len(os.listdir(self.tmp.name)), 2)
+
     def test_only_write_opcodes_go_through_send_write(self):
         s = device.Session.__new__(device.Session)
         s._tag = 0
