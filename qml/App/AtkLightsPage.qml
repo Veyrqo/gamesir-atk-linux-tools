@@ -152,13 +152,13 @@ Item {
                         title: qsTranslate("UI", "Power")
                         readonly property var motor: (atk.effective || {}).motor || ({})
                         readonly property var padValue: ((atk.settings || {}).motor || {}).autoShutdownTime
-                        // minutes: ATK HUB's 1..15, plus 30 / 60 (measured 2026-12-13: with 60
-                        // written the pad still answered after 21 idle minutes). No "off":
-                        // what 0 does is unknown and it could switch the pad off at once.
-                        // "Off" writes 24 h instead: the battery runs out first. Even if the
-                        // pad cut the tick count to 24 bits it would be ~42 min, never at once.
+                        // Minutes, the same choices as the GameSir's sleep timer (Mehmet,
+                        // 2026-12-13); the HUB offers 1..15. Longer times work: with 60 written
+                        // the pad still answered after 21 idle minutes. "Off" writes 24 h, not
+                        // 0: what 0 does is unknown and it could switch the pad off at once.
+                        // Even a 24-bit cut of the tick count would make 24 h ~42 min.
                         readonly property int offMinutes: 1440
-                        readonly property var options: [1, 3, 5, 10, 15, 30, 60, offMinutes]
+                        readonly property var options: [offMinutes, 1, 5, 10, 20]
                         Text {
                             text: qsTranslate("UI", "Auto power off")
                             color: Theme.textDim; font.family: Theme.fontFamily; font.pixelSize: Theme.fontS
@@ -171,7 +171,7 @@ Item {
                                        ? powerCard.options.concat([powerCard.padValue]) : powerCard.options
                                 PillButton {
                                     required property var modelData
-                                    label: modelData === powerCard.offMinutes ? qsTranslate("UI", "Off (24 h)")
+                                    label: modelData === powerCard.offMinutes ? qsTranslate("UI", "Off")
                                                                               : qsTranslate("UI", "%1 min").arg(modelData)
                                     highlight: powerCard.motor.autoShutdownTime === modelData
                                     onClicked: {
