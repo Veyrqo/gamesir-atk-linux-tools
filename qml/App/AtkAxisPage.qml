@@ -24,6 +24,12 @@ Item {
         { name: qsTranslate("UI", "Immediate"), pts: [[50, 75], [100, 100]] },
         { name: qsTranslate("UI", "Delayed"),   pts: [[50, 25], [100, 100]] }
     ]
+    // The HUB's swap ("Controller Function Switch") sets the bit on both sides
+    // together; a swap on one side only is a state the HUB never writes.
+    function setExchange(v) {
+        atk.setAxis(group, "left", "exchange", v)
+        atk.setAxis(group, "right", "exchange", v)
+    }
     function presetBytes(i) {
         return curvePresets[i].pts.map(function (p) { return [Math.round(p[0] * 2.55), Math.round(p[1] * 2.55)] })
     }
@@ -144,7 +150,7 @@ Item {
                         Text { text: page.isStick ? qsTranslate("UI", "Swap sticks") : qsTranslate("UI", "Swap LT / RT")
                                color: Theme.textDim; font.family: Theme.fontFamily }
                         ToggleSwitch { id: sw
-                                       onToggled: function (on) { side.set("exchange", on ? 1 : 0) } } }
+                                       onToggled: function (on) { page.setExchange(on ? 1 : 0) } } }
                 }
             }
 
@@ -155,7 +161,9 @@ Item {
                     Layout.fillWidth: true
                     label: qsTranslate("UI", "Reset to defaults")
                     onClicked: {
-                        for (var f in page.defaults) side.set(f, page.defaults[f])
+                        for (var f in page.defaults)
+                            if (f !== "exchange") side.set(f, page.defaults[f])
+                        page.setExchange(page.defaults.exchange)     // both sides, as the swap
                     }
                 }
                 Card {
