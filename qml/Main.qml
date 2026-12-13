@@ -473,9 +473,11 @@ Window {
                     atkActive: win.activeDevice === "atk"
                     onPickController: function (id) {
                         bridge.selectController(id); win.activeDevice = "controller"
-                        win.keepController = true
+                        // hold only a GameSir picked while it can't be used: a usable
+                        // one may hand over to the ATK later (docked / off), as before
+                        win.keepController = !(bridge.connected && bridge.modeOk)
                     }
-                    onPickMouse: win.activeDevice = "mouse"
+                    onPickMouse: { win.keepController = false; win.activeDevice = "mouse" }
                     onPickAtk: { win.keepController = false; win.activeDevice = "atk" }
                 }
 
