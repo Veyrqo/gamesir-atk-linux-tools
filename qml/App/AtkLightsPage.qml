@@ -160,7 +160,7 @@ Item {
                         readonly property int offMinutes: 1440
                         readonly property var options: [offMinutes, 1, 5, 10, 20]
                         Text {
-                            text: qsTranslate("UI", "Auto power off")
+                            text: qsTranslate("UI", "Sleep timer")
                             color: Theme.textDim; font.family: Theme.fontFamily; font.pixelSize: Theme.fontS
                         }
                         Flow {
