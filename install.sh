@@ -188,7 +188,7 @@ if [ "$RULES_NEEDED" = 1 ]; then
     echo "      • launch it with sudo (not recommended)."
   fi
 else
-  echo "==> current udev rule already installed"
+  echo "==> current udev rules already installed"
 fi
 
 # 3. launcher ---------------------------------------------------------------

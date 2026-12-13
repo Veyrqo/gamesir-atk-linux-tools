@@ -189,7 +189,7 @@ while IFS= read -r -d '' py; do
 done < "$APP_PY_LIST"
 cp -r "$HERE/vendors" "$HERE/qml" "$HERE/assets" "$HERE/completions" "$SHARE"/
 cp -r "$HERE/translations" "$SHARE"/
-cp "$HERE/70-gamesir.rules" "$SHARE"/
+cp "$HERE/70-gamesir.rules" "$HERE/71-atk.rules" "$SHARE"/
 mkdir -p "$SHARE/packaging/udev"
 cp "$HERE/packaging/udev/70-deadband-g502x.rules" "$SHARE/packaging/udev/"
 cp "$HERE/LICENSE" "$HERE/MANUAL.md" "$SHARE"/
@@ -344,6 +344,6 @@ ARCH="$APPIMAGE_ARCH" VERSION="$VERSION" \
 echo
 echo "Built $OUT"
 echo "Run it with: $OUT"
-echo "Controller access still needs the udev rule:"
-echo "    sudo cp \"$HERE/70-gamesir.rules\" /etc/udev/rules.d/"
+echo "Controller access still needs the udev rules:"
+echo "    sudo cp \"$HERE/70-gamesir.rules\" \"$HERE/71-atk.rules\" /etc/udev/rules.d/"
 echo "    sudo udevadm control --reload-rules && sudo udevadm trigger"

@@ -18,7 +18,7 @@ for f in $(git ls-files '*.py' | grep -v / | grep -v '^smoke_test\.py$'); do
 done
 
 # every udev rule in the repo should ship too
-for r in 70-gamesir.rules packaging/udev/70-deadband-g502x.rules; do
+for r in 70-gamesir.rules 71-atk.rules packaging/udev/70-deadband-g502x.rules; do
   [ -f "$r" ] || continue
   base="$(basename "$r")"
   if ! grep -q "$base" packaging/PKGBUILD; then

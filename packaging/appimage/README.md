@@ -20,11 +20,11 @@ checksums, and conda-forge packages against the SHA-256 reported by the
 Anaconda API. The application modules are taken from `git ls-files`, so
 untracked local scripts are not bundled.
 
-Running the AppImage does not install the controller access rule. As with a
-source install, do that once:
+Running the AppImage does not install the controller access rules (GameSir and
+ATK Axe Pro). As with a source install, do that once:
 
 ```sh
-sudo cp 70-gamesir.rules /etc/udev/rules.d/
+sudo cp 70-gamesir.rules 71-atk.rules /etc/udev/rules.d/
 sudo udevadm control --reload-rules && sudo udevadm trigger
 ```
 

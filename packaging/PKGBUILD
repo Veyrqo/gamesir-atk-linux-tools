@@ -86,6 +86,9 @@ EOF
   # rule by its path next to deadband.py, and without this that path does not
   # exist on a packaged install (the banner's own command failed to stat it)
   install -Dm644 70-gamesir.rules "$share/70-gamesir.rules"
+  # the ATK Axe Pro receiver's (settings channel on hidraw)
+  install -Dm644 71-atk.rules "$pkgdir/usr/lib/udev/rules.d/71-atk.rules"
+  install -Dm644 71-atk.rules "$share/71-atk.rules"
   install -Dm644 packaging/udev/70-deadband-g502x.rules \
     "$share/packaging/udev/70-deadband-g502x.rules"
   install -Dm644 packaging/udev/70-deadband-g502x.rules \
