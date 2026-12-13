@@ -178,6 +178,8 @@ def _turbo_projection(v):
 
 
 def _macro_projection(v):
+    if not v['steps']:
+        return [0, 0, []]       # an empty macro is written as zeros: cycle and burst go too
     return [v['cycle_time'] // 5, v['burst_mode'],
             [[list(st['states']), st['time'] // 5] for st in v['steps']]]
 

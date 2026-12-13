@@ -238,6 +238,14 @@ class ApplyGroupTest(unittest.TestCase):
                 self.assertIn(plain[0], device.WRITE_OPS, name)
                 self.assertEqual(kl.crc8(plain[:-1]), plain[-1], name)
 
+    def test_an_emptied_macro_verifies_against_what_the_pad_keeps(self):
+        # the DLL writes an empty macro as three zero bytes: cycle and burst go
+        # too, so the pad reads back cycle 0 / burst 0 whatever the page showed
+        from vendors.atk import macro_feature as mf
+        new = {'macro_index': 0, 'cycle_time': 200, 'burst_mode': 1, 'steps': []}
+        kept = mf.parse_macro(mf.macro_payload(new)[1:], 0)
+        self.assertEqual(device._macro_projection(new), device._macro_projection(kept))
+
 
 if __name__ == '__main__':
     unittest.main()
