@@ -261,6 +261,16 @@ def main():
     engine.addImportPath(qml_dir)
     bridge = GamesirBridge()
     engine.rootContext().setContextProperty('bridge', bridge)
+    # the other two bridges Main.qml reads, as deadband.main() sets them; the ATK
+    # one without its worker (it would open the receiver), the mouse one only
+    # enumerates. Without them every atk./mouse. binding failed unseen.
+    from mouse_bridge import MouseBridge
+    from atk_bridge import AtkBridge
+    mouse, atk = MouseBridge(), AtkBridge(start=False)
+    engine.rootContext().setContextProperty('mouse', mouse)
+    engine.rootContext().setContextProperty('atk', atk)
+    qml_warnings = []
+    engine.warnings.connect(lambda ws: qml_warnings.extend(w.toString() for w in ws))
     from background import InertBackground
     _inert_background = InertBackground()   # no real tray / autostart file
     engine.rootContext().setContextProperty('background', _inert_background)
@@ -285,10 +295,17 @@ def main():
     overlap = _profile_pid_overlaps()
     qml_on = _qml_handler_named_properties()
     qml_missing = _qml_missing_bridge_members()
+    # a binding that throws (missing context object, undefined property)
+    qml_errors = [w for w in qml_warnings if 'TypeError' in w or 'ReferenceError' in w]
     ok = (qml_ok and not slot_bad and not udev_bad and not foreign and not kind_bad
-          and not doc_bad and not overlap and not qml_on and not qml_missing)
+          and not doc_bad and not overlap and not qml_on and not qml_missing
+          and not qml_errors)
     print("=== startup smoke test ===")
     print(f"  QML (Main.qml) loaded : {'OK' if qml_ok else 'FAIL — did not load'}")
+    print(f"  QML binding errors    : "
+          + ('OK' if not qml_errors else f'FAIL — {len(qml_errors)} error(s)'))
+    for m in qml_errors[:10]:
+        print(f"      {m}")
     print(f"  @Slot signatures      : "
           + ('OK' if not slot_bad else f'FAIL — {len(slot_bad)} mismatch(es)'))
     for m in slot_bad:
