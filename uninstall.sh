@@ -12,5 +12,5 @@ for sz in 256x256 128x128 64x64 48x48; do
 done
 update-desktop-database "$HOME/.local/share/applications" 2>/dev/null || true
 echo "Removed launcher, desktop entry and icons."
-echo "The udev rule (/etc/udev/rules.d/70-gamesir.rules) was left in place; remove with:"
-echo "  sudo rm /etc/udev/rules.d/70-gamesir.rules && sudo udevadm control --reload-rules"
+echo "The udev rules (/etc/udev/rules.d/70-gamesir.rules, 71-atk.rules) were left in place; remove with:"
+echo "  sudo rm -f /etc/udev/rules.d/70-gamesir.rules /etc/udev/rules.d/71-atk.rules && sudo udevadm control --reload-rules"

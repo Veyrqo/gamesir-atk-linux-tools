@@ -158,17 +158,21 @@ esac
 
 # 2. udev rule (one-time sudo, optional) -----------------------------------
 RULE_OK=1
-if [ ! -f /etc/udev/rules.d/70-gamesir.rules ] || \
-   ! cmp -s "$REPO/70-gamesir.rules" /etc/udev/rules.d/70-gamesir.rules; then
+# 70 = GameSir, 71 = ATK Axe Pro receiver; both go in one sudo step
+RULES_NEEDED=0
+for r in 70-gamesir.rules 71-atk.rules; do
+  [ -f "/etc/udev/rules.d/$r" ] && cmp -s "$REPO/$r" "/etc/udev/rules.d/$r" || RULES_NEEDED=1
+done
+if [ "$RULES_NEEDED" = 1 ]; then
   echo
-  echo "==> Controller access (udev rule)"
-  echo "    To open the controller without running the app as root, one file is"
+  echo "==> Controller access (udev rules)"
+  echo "    To open the controllers without running the app as root, two files are"
   echo "    copied into /etc/udev/rules.d/ and the rules are reloaded. The exact"
   echo "    commands, which need sudo, are:"
-  echo "        sudo cp \"$REPO/70-gamesir.rules\" /etc/udev/rules.d/"
+  echo "        sudo cp \"$REPO/70-gamesir.rules\" \"$REPO/71-atk.rules\" /etc/udev/rules.d/"
   echo "        sudo udevadm control --reload-rules && sudo udevadm trigger"
   if confirm "    Run these now?"; then
-    if sudo cp "$REPO/70-gamesir.rules" /etc/udev/rules.d/ \
+    if sudo cp "$REPO/70-gamesir.rules" "$REPO/71-atk.rules" /etc/udev/rules.d/ \
        && sudo udevadm control --reload-rules && sudo udevadm trigger; then
       echo "    Installed. Unplug and replug the controller once before use."
     else
