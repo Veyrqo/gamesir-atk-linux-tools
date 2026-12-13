@@ -145,6 +145,80 @@ class ApplyGroupTest(unittest.TestCase):
         self.assertIn('original settings restored', msg)
         self.assertEqual(pad.data, self.START)
 
+    def test_a_read_back_without_reply_restores_the_old_values(self):
+        # the write lands, then the pad misses one read: the snapshot goes back
+        pad = FakeStickPad(self.START)
+        answer = pad.transact
+        fail = {'next': False}
+
+        def transact(plain):
+            if fail['next']:
+                fail['next'] = False
+                raise device.AtkError('no reply to 0xb1')
+            return answer(plain)
+
+        def write(plain):
+            FakeStickPad.write(pad, plain)
+            fail['next'] = pad.data != self.START      # the new values just landed
+        pad.transact, pad.write = transact, write
+        cur = device._read_sticks(pad)
+        new = {k: dict(v) for k, v in cur.items()}
+        new['left']['midpoint_dead_zone'] = 6
+        ok, msg = device.apply_group(pad, 'sticks', new, self.tmp.name, write_packet=pad.write)
+        self.assertFalse(ok)
+        self.assertIn('original settings restored', msg)
+        self.assertEqual(pad.data, self.START)
+
+    def test_a_pad_gone_mid_write_reports_the_recovery_file(self):
+        # the pad vanishes after the first write: no exception, the file is named
+        pad = FakeStickPad(self.START)
+        answer = pad.transact
+        gone = {'yes': False}
+
+        def transact(plain):
+            if gone['yes']:
+                raise device.AtkError('no reply to 0xb1')
+            return answer(plain)
+
+        def write(plain):
+            if gone['yes']:
+                raise OSError(19, 'No such device')
+            FakeStickPad.write(pad, plain)
+            gone['yes'] = True
+        pad.transact, pad.write = transact, write
+        cur = device._read_sticks(pad)
+        new = {k: dict(v) for k, v in cur.items()}
+        new['left']['midpoint_dead_zone'] = 6
+        ok, msg = device.apply_group(pad, 'sticks', new, self.tmp.name, write_packet=pad.write)
+        self.assertFalse(ok)
+        self.assertIn('recovery NOT confirmed', msg)
+        self.assertIn(os.listdir(self.tmp.name)[0], msg)
+
+    def test_a_garbled_read_back_restores_the_old_values(self):
+        # a reply with a good CRC but the wrong length parses to None
+        pad = FakeStickPad(self.START)
+        answer = pad.transact
+        fail = {'next': False}
+
+        def transact(plain):
+            if fail['next']:
+                fail['next'] = False
+                body = [0x19, 10, 0, 0, 4, 1, 2, 3, 4]
+                return bytes(body + [kl.crc8(body)])
+            return answer(plain)
+
+        def write(plain):
+            FakeStickPad.write(pad, plain)
+            fail['next'] = pad.data != self.START
+        pad.transact, pad.write = transact, write
+        cur = device._read_sticks(pad)
+        new = {k: dict(v) for k, v in cur.items()}
+        new['left']['midpoint_dead_zone'] = 6
+        ok, msg = device.apply_group(pad, 'sticks', new, self.tmp.name, write_packet=pad.write)
+        self.assertFalse(ok)
+        self.assertIn('original settings restored', msg)
+        self.assertEqual(pad.data, self.START)
+
     def test_only_write_opcodes_go_through_send_write(self):
         s = device.Session.__new__(device.Session)
         s._tag = 0

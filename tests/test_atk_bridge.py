@@ -1,5 +1,6 @@
 """AtkBridge: presence, permission and battery of the ATK Axe Pro receiver.
 No hardware: find_receiver / query_battery are patched."""
+import copy
 import os
 import sys
 import unittest
@@ -90,6 +91,85 @@ class AtkBridgeTest(unittest.TestCase):
         self.assertEqual(b.pendingCount, 1)
         b.discardConfig()
         self.assertEqual(b.pendingCount, 0)
+
+    def save(self, b, results, edit_during=None):
+        """Run applyConfig in this thread; apply_group answers from `results`
+        (group -> ok) and records what it was asked to write."""
+        written = {}
+
+        class Now:
+            def __init__(self, target, daemon=None):
+                self.target = target
+
+            def start(self):
+                self.target()
+
+        class Sess:
+            def __init__(self, *_a):
+                pass
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *_a):
+                return False
+
+        def apply_group(_s, group, new, _rdir):
+            if edit_during:
+                edit_during()
+            written[group] = copy.deepcopy(new)
+            ok = results[group]
+            return ok, 'Applied ✓' if ok else 'Apply failed'
+        with patch.object(atk_bridge.threading, 'Thread', Now), \
+             patch.object(atk_bridge.kl, 'find_receiver', return_value=('/dev/x', True)), \
+             patch.object(atk_bridge.device, 'Session', Sess), \
+             patch.object(atk_bridge.device, 'apply_group', apply_group), \
+             patch.object(b, 'reloadSettings'):
+            b.applyConfig()
+        return written
+
+    def staged_bridge(self):
+        b = AtkBridge(start=False)
+        side = {'midpoint_dead_zone': 5, 'edge_dead_zone': 15, 'x1': 84, 'y1': 84,
+                'x2': 168, 'y2': 168, 'x_reverse': 0, 'y_reverse': 0, 'exchange': 0}
+        b._settings = {'sticks': {'left': dict(side), 'right': dict(side)},
+                       'motor': {'motor1': 0, 'motor2': 0, 'motor3': 0, 'motor4': 0,
+                                 'autoShutdownTime': 5}}
+        b.setAxis('sticks', 'left', 'midpoint_dead_zone', 6)
+        b.stageGroup('motor', dict(b._settings['motor'], motor1=26))
+        return b
+
+    def test_a_failed_save_keeps_the_edits_it_did_not_write(self):
+        b = self.staged_bridge()
+        order = list(b._staged)
+        self.save(b, {order[0]: False, order[1]: True})
+        self.assertEqual(sorted(b._staged), sorted(order))   # nothing was lost
+        self.assertIn('Apply failed', b.applyStatus)
+
+    def test_a_save_without_receiver_keeps_every_edit(self):
+        b = self.staged_bridge()
+        with patch.object(atk_bridge.kl, 'find_receiver', return_value=(None, False)):
+            class Now:
+                def __init__(self, target, daemon=None):
+                    self.target = target
+
+                def start(self):
+                    self.target()
+            with patch.object(atk_bridge.threading, 'Thread', Now), \
+                 patch.object(b, 'reloadSettings'):
+                b.applyConfig()
+        self.assertEqual(len(b._staged), 2)
+        self.assertIn('receiver not available', b.applyStatus)
+
+    def test_a_good_save_clears_only_what_it_wrote(self):
+        b = self.staged_bridge()
+        written = self.save(b, {'sticks': True, 'motor': True},
+                            edit_during=lambda: b.setAxis('sticks', 'left', 'midpoint_dead_zone', 20))
+        # the pad got the value staged when Save was pressed, not the later drag
+        self.assertEqual(written['sticks']['left']['midpoint_dead_zone'], 6)
+        # the later edit is still staged; motor went through and is cleared
+        self.assertEqual(list(b._staged), ['sticks'])
+        self.assertEqual(b._staged['sticks']['left']['midpoint_dead_zone'], 20)
 
     def test_stage_group_counts_cancels_and_overlays_macros(self):
         b = AtkBridge(start=False)

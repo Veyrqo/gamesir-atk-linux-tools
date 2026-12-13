@@ -249,17 +249,32 @@ def apply_group(s, group, new, recovery_dir, write_packet=None):
     Returns (ok, message). `write_packet` is injectable for tests."""
     read, packets, project = group_ops(group)
     send = write_packet or (lambda plain: _send_write(s, plain))
-    old = read(s)
+
+    def checked():
+        # a reply of the wrong length parses to None: treat it as no reply
+        value = read(s)
+        if value is None:
+            raise AtkError(f'unreadable reply for {group}')
+        return value
+    old = checked()
     path = _save_recovery(recovery_dir, group, old)
     want = project(new)
-    for _attempt in range(2):
-        for plain in packets(new, s.seq):
+    why = 'the pad did not keep the new values'
+    try:
+        for _attempt in range(2):
+            for plain in packets(new, s.seq):
+                send(plain)
+            if project(checked()) == want:
+                return True, 'Applied ✓  read back and confirmed'
+    except (AtkError, OSError) as e:
+        # packets may already have landed: never leave without trying the snapshot
+        why = f'the write was cut off ({e})'
+    try:
+        for plain in packets(old, s.seq):
             send(plain)
-        if project(read(s)) == want:
-            return True, 'Applied ✓  read back and confirmed'
-    for plain in packets(old, s.seq):
-        send(plain)
-    restored = project(read(s)) == project(old)
-    return False, ('Apply failed: the pad did not keep the new values; '
+        restored = project(checked()) == project(old)
+    except (AtkError, OSError):
+        restored = False
+    return False, (f'Apply failed: {why}; '
                    + ('original settings restored' if restored else 'recovery NOT confirmed')
                    + f'; recovery file: {path}')

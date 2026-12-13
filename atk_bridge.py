@@ -149,7 +149,7 @@ class AtkBridge(QObject):
     settingsChanged = Signal()      # the pad's settings were (re)read, or failed
     pendingChanged = Signal()       # staged (unsaved) edits changed
     applyStatusChanged = Signal()   # Save result text / busy flag changed
-    _applyDone = Signal(str)
+    _applyDone = Signal(str, list)   # message, groups written and confirmed
     _probeDone = Signal(bool, str, int, bool)
     _settingsDone = Signal('QVariantMap', str)
 
@@ -170,6 +170,7 @@ class AtkBridge(QObject):
         self._staged = {}               # group -> full new value (sticks / triggers)
         self._apply_status = ''
         self._applying = False
+        self._apply_snapshot = {}       # what the running Save writes
         self._applyDone.connect(self._on_apply)
         # `effective` / `pendingCount` depend on the settings too: refresh them
         # whenever the settings change (read, re-read, unplug)
@@ -420,13 +421,15 @@ class AtkBridge(QObject):
         """Write every staged group, each verified (device.apply_group)."""
         if self._applying or not self._staged:
             return
-        staged = dict(self._staged)
+        # a deep copy: an edit made while Save runs must not change what is written
+        staged = copy.deepcopy(self._staged)
+        self._apply_snapshot = staged
         self._applying = True
         self._apply_status = 'Saving…'
         self.applyStatusChanged.emit()
 
         def work():
-            msgs = []
+            msgs, done = [], []
             try:
                 node, ok = kl.find_receiver()
                 if node is None or not ok:
@@ -439,15 +442,20 @@ class AtkBridge(QObject):
                         msgs.append(msg)
                         if not ok:
                             break
+                        done.append(group)
             except Exception as e:      # noqa: BLE001 - shown to the user
                 msgs.append(f'Save refused: {e}')
-            self._applyDone.emit(' · '.join(msgs))
+            self._applyDone.emit(' · '.join(msgs), done)
         threading.Thread(target=work, daemon=True).start()
 
-    def _on_apply(self, message):
+    def _on_apply(self, message, done):
         self._applying = False
         self._apply_status = message
-        self._staged = {}
+        # drop only what reached the pad and was not edited again during Save;
+        # a failed or skipped group stays staged for the next Save
+        for group in done:
+            if self._staged.get(group) == self._apply_snapshot.get(group):
+                self._staged.pop(group, None)
         self.applyStatusChanged.emit()
         self.pendingChanged.emit()
         self._settings = {}             # re-read: the page shows what the pad holds now
