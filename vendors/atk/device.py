@@ -66,12 +66,16 @@ class Session:
 def _paged(s, build, count):
     """Read page 0, then as many pages as count(page0) says; return the pages.
 
-    A later page the pad does not answer ends the read with what arrived: the
-    macro reply's length byte was seen saying 7 steps while page 0 held the
-    only step and pages 1-2 got no reply. The parsers read what is there."""
+    A page shorter than a full reply is the last one: the macro reply's length
+    byte says 3 pages while page 0 is a 13-byte page holding the only step, and
+    asking for page 1 cost a 1 s timeout per slot (measured 2026-12-13; every
+    multi-page reply seen ends on a short page). A later page the pad does not
+    answer also ends the read with what arrived. The parsers read what is there."""
     first = s.transact(build(0))
     pages = [first]
     for p in range(1, count(first)):
+        if len(pages[-1]) < mf.PAGE_LEN:
+            break
         try:
             pages.append(s.transact(build(p)))
         except AtkError:
