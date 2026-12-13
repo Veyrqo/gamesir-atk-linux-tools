@@ -113,7 +113,7 @@ Item {
         : atk.permission === "no-access"
         ? qsTranslate("UI", "The receiver is connected, but this user can't open it. Install the ATK udev rule from the Deadband folder (its header shows how), then replug the receiver.")
         : atk.battery < 0
-        ? qsTranslate("UI", "Receiver connected, but the pad didn't answer. Turn the pad on. If it is on, unplug the receiver and plug it back in: after the computer starts, its settings channel can stay stuck until then.")
+        ? qsTranslate("UI", "Receiver connected, but the pad didn't answer. Turn the pad on. If it is on, unplug the receiver and plug it back in: after the computer starts or the pad leaves the dock, its settings channel can stay stuck until then.")
         // while the settings are read (a few seconds) the back paddles aren't
         // listed yet; a failed read says why
         : atk.settingsStatus
