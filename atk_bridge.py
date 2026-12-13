@@ -159,6 +159,7 @@ class AtkBridge(QObject):
         super().__init__(parent)
         self._present = False
         self._permission = 'absent'     # ok | no-access | docked | absent
+        self._misses = 0                # heartbeats in a row the pad didn't answer
         self._battery = -1              # %, -1 = unknown
         self._charging = False
         self._seq = kl.Sequence()
@@ -229,16 +230,24 @@ class AtkBridge(QObject):
     def _on_probe(self, present, permission, battery, charging):
         new = (present, permission, battery, charging)
         changed = new != (self._present, self._permission, self._battery, self._charging)
+        was = self.reachable
         self._present, self._permission, self._battery, self._charging = new
-        if changed:
+        self._misses = self._misses + 1 if present and permission == 'ok' and battery < 0 else 0
+        if changed or was != self.reachable:
             self.presenceChanged.emit()
-        # read the settings once the pad answers; forget them when it goes away
-        if present and permission == 'ok' and battery >= 0 and not self._settings:
+        # read the settings once the pad answers. When it can't be reached its
+        # settings and unsaved edits go (Mehmet, 2026-12-13: no editing without
+        # the pad); a running Save keeps them, it reports its own result.
+        if self.reachable and battery >= 0 and not self._settings:
             self.reloadSettings()
-        elif not present and self._settings:
-            self._settings = {}
-            self._settings_status = ''
-            self.settingsChanged.emit()
+        elif not self.reachable and not self._applying:
+            if self._staged:
+                self._staged = {}
+                self.pendingChanged.emit()
+            if self._settings:
+                self._settings = {}
+                self._settings_status = ''
+                self.settingsChanged.emit()
         # every probe, not only on a change: the evdev node can appear a moment
         # after the receiver, and the reader stops itself on unplug
         if present and not self._reader_alive:
@@ -247,6 +256,12 @@ class AtkBridge(QObject):
             self._input_timer.start()
         elif not present:
             self._input_timer.stop()
+
+    @Property(bool, notify=presenceChanged)
+    def reachable(self):
+        """The pad can be read and written: the receiver is usable and the pad
+        answered one of the last two heartbeats (one miss is a radio blip)."""
+        return self._present and self._permission == 'ok' and self._misses < 2
 
     # --------------------------------------------------------------- settings
     @staticmethod

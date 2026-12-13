@@ -1072,6 +1072,15 @@ Window {
                     }
                 }
             }
+            // No pad, no editing (Mehmet, 2026-12-13): while the driven GameSir is
+            // unplugged, off or docked its pages are covered; its unsaved edits
+            // were dropped by the bridge. Gone as soon as it is back.
+            PadAwayOverlay {
+                visible: !bridge.reachable && !(bridge.hasConfigSession && !bridge.configClaimed)
+                message: bridge.selectedDocked
+                         ? qsTranslate("UI", "In dock. Take the pad out of the dock to read and change its settings.")
+                         : qsTranslate("UI", "No controller. Plug the pad in or turn it on to read and change its settings.")
+            }
           }                                         // ---- end controller content ----
 
           Item {                                    // ---- mouse content ----
@@ -1094,6 +1103,17 @@ Window {
               AtkLightsPage { anchors.fill: parent; visible: win.tabs[win.currentTab] === "Lights" }
               AtkRebindsPage { anchors.fill: parent; visible: win.tabs[win.currentTab] === "Rebinds" }
               AtkMacrosPage { anchors.fill: parent; visible: win.tabs[win.currentTab] === "Macros" }
+              // as for the GameSir: no pad, no editing; the bridge dropped its edits
+              PadAwayOverlay {
+                  visible: !atk.reachable
+                  message: atk.permission === "docked"
+                           ? qsTranslate("UI", "In dock. Take the pad out of the dock to read and change its settings.")
+                           : !atk.present
+                           ? qsTranslate("UI", "Not connected. In the charging dock the receiver switches to its update mode and Deadband leaves it alone; take the pad out of the dock.")
+                           : atk.permission === "no-access"
+                           ? qsTranslate("UI", "The receiver is connected, but this user can't open it. Install the ATK udev rule from the Deadband folder (its header shows how), then replug the receiver.")
+                           : qsTranslate("UI", "Receiver connected, but the pad didn't answer. Turn the pad on. If it is on, unplug the receiver and plug it back in: after the computer starts or the pad leaves the dock, its settings channel can stay stuck until then.")
+              }
           }
         }
     }

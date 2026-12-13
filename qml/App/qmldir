@@ -51,3 +51,4 @@ StickTester 1.0 StickTester.qml
 ButtonTester 1.0 ButtonTester.qml
 ReportTimingTester 1.0 ReportTimingTester.qml
 FastWheel 1.0 FastWheel.qml
+PadAwayOverlay 1.0 PadAwayOverlay.qml

@@ -156,6 +156,7 @@ class GamesirBridge(QObject):
     controllersChanged = Signal()   # the set of connected controllers changed
     demoModeChanged = Signal()      # demo mode toggled on/off
     pollRateStateChanged = Signal()
+    reachableChanged = Signal()
     stickResolutionChanged = Signal()
     backupBusyChanged = Signal()
     backupProgress = Signal(int, int)   # done, total
@@ -222,6 +223,7 @@ class GamesirBridge(QObject):
         self._diag_busy = False
         self._diagDone.connect(self._on_diag_done)
         self._backup_busy = False
+        self._reachable = None
         self._trigger_rumble_session = None
         self._report_timing = report_timing.TimingTest()
         self.pendingChanged.connect(self._on_pending_changed)
@@ -384,6 +386,17 @@ class GamesirBridge(QObject):
         if csig != self._controllers_sig:
             self._controllers_sig = csig
             self.controllersChanged.emit()
+
+        # A pad that can't be reached (unplugged, off, docked) takes its unsaved
+        # edits with it and the pages lock (Mehmet, 2026-12-13: no editing
+        # without the pad). A running Save/restore keeps them; it reports itself.
+        reachable = self.reachable
+        if reachable != self._reachable:
+            self._reachable = reachable
+            self.reachableChanged.emit()
+        if not reachable and self._pending and not self._backup_busy:
+            self._pending = {}
+            self.pendingChanged.emit()
 
     SN_BATTERY_INTERVAL = 60.0          # s; each read blocks on the pad's reply
 
@@ -1630,6 +1643,12 @@ class GamesirBridge(QObject):
                         'status': 'In dock' if docked
                                   else 'Connected' if live else 'No controller'})
         return out
+
+    @Property(bool, notify=reachableChanged)
+    def reachable(self):
+        """The driven pad can be read and written: connected and not docked
+        (the demo's synthetic pad always is)."""
+        return bool(state.get('demo')) or (bool(state['connected']) and not self.selectedDocked)
 
     @Property(bool, notify=controllersChanged)
     def selectedDocked(self):
