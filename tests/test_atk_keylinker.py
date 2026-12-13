@@ -85,5 +85,18 @@ class KeyLinkerTest(unittest.TestCase):
             self.assertTrue(kl.receiver_docked(root))
 
 
+
+class DecodeLengthTest(unittest.TestCase):
+    def test_a_packet_the_keys_cannot_cover_decodes_to_nothing(self):
+        # under 4 bytes used to come back as zeros that pass the crc; over 20
+        # ran off the key tables (IndexError past every except AtkError)
+        for n in (0, 2, 3, 21, 59):
+            self.assertEqual(kl.decode(bytes(n)), b'', n)
+
+    def test_a_full_page_still_round_trips(self):
+        body = bytes(range(19))
+        plain = body + bytes([kl.crc8(body)])
+        self.assertEqual(kl.decode(kl.encrypt(plain)), plain)
+
 if __name__ == '__main__':
     unittest.main()

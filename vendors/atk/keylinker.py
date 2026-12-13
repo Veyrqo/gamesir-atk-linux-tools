@@ -79,8 +79,10 @@ def decode(wire):
     """KeyLinkerlib decode(): unscramble a received packet."""
     w = list(wire)
     n = len(w)
-    if n < 4:
-        return bytes(n)
+    if not 4 <= n <= len(SEND_DATA_KEY) + 5:
+        # outside what the key tables cover (4..20 bytes): nothing, so the
+        # caller's crc check fails instead of zeros passing it or an IndexError
+        return b''
     off = 20 if (w[3] ^ SERIAL_KEY[3]) & 2 else 0
     o = [(w[i] ^ SERIAL_KEY[off + i]) & 0xFF for i in range(n)]
     o[3] = ((o[3] ^ 219) - 191) & 0xFF
