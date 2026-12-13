@@ -152,7 +152,10 @@ Item {
                         title: qsTranslate("UI", "Power")
                         readonly property var motor: (atk.effective || {}).motor || ({})
                         readonly property var padValue: ((atk.settings || {}).motor || {}).autoShutdownTime
-                        readonly property var options: [1, 3, 5, 10, 15]     // minutes, as in ATK HUB
+                        // minutes: ATK HUB's 1..15, plus 30 / 60 (measured 2026-12-13: with 60
+                        // written the pad still answered after 21 idle minutes). No "off":
+                        // what 0 does is unknown and it could switch the pad off at once.
+                        readonly property var options: [1, 3, 5, 10, 15, 30, 60]
                         Text {
                             text: qsTranslate("UI", "Auto power off")
                             color: Theme.textDim; font.family: Theme.fontFamily; font.pixelSize: Theme.fontS
