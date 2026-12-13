@@ -155,7 +155,10 @@ Item {
                         // minutes: ATK HUB's 1..15, plus 30 / 60 (measured 2026-12-13: with 60
                         // written the pad still answered after 21 idle minutes). No "off":
                         // what 0 does is unknown and it could switch the pad off at once.
-                        readonly property var options: [1, 3, 5, 10, 15, 30, 60]
+                        // "Off" writes 24 h instead: the battery runs out first. Even if the
+                        // pad cut the tick count to 24 bits it would be ~42 min, never at once.
+                        readonly property int offMinutes: 1440
+                        readonly property var options: [1, 3, 5, 10, 15, 30, 60, offMinutes]
                         Text {
                             text: qsTranslate("UI", "Auto power off")
                             color: Theme.textDim; font.family: Theme.fontFamily; font.pixelSize: Theme.fontS
@@ -168,7 +171,8 @@ Item {
                                        ? powerCard.options.concat([powerCard.padValue]) : powerCard.options
                                 PillButton {
                                     required property var modelData
-                                    label: qsTranslate("UI", "%1 min").arg(modelData)
+                                    label: modelData === powerCard.offMinutes ? qsTranslate("UI", "Off (24 h)")
+                                                                              : qsTranslate("UI", "%1 min").arg(modelData)
                                     highlight: powerCard.motor.autoShutdownTime === modelData
                                     onClicked: {
                                         if (powerCard.motor.motor1 === undefined) return
