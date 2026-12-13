@@ -48,6 +48,8 @@ Item {
         }
         function set(field, v) { atk.setAxis(page.group, key, field, Math.round(v)) }
         property bool customPicked: false        // Custom chosen, points may still match a preset
+        // one page shows Sticks and Triggers: a Custom picked on one isn't the other's
+        Connections { target: page; function onIsStickChanged() { side.customPicked = false } }
         // which preset the pad's points are (-1 = Custom)
         readonly property int presetIndex: {
             // both points on the diagonal = a straight line, whatever the exact
