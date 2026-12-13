@@ -180,6 +180,15 @@ class AtkBridgeTest(unittest.TestCase):
         self.assertEqual(list(b._staged), ['sticks'])
         self.assertEqual(b._staged['sticks']['left']['midpoint_dead_zone'], 5)
 
+    def test_a_staged_value_equal_to_a_fresh_read_is_dropped(self):
+        # kept staged during a Save that then didn't write it, it equals the pad:
+        # the next read drops it instead of leaving an invisible entry
+        b = self.staged_bridge()
+        same = {k: dict(v) for k, v in b._settings['sticks'].items()}
+        b._staged = {'sticks': same, 'motor': b._staged['motor']}
+        b._on_settings(dict(b._settings), '')
+        self.assertEqual(list(b._staged), ['motor'])
+
     def test_stage_group_counts_cancels_and_overlays_macros(self):
         b = AtkBridge(start=False)
         motor = {'motor1': 0, 'motor2': 0, 'motor3': 0, 'motor4': 0, 'autoShutdownTime': 5}

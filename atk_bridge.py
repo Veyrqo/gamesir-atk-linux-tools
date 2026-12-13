@@ -314,6 +314,12 @@ class AtkBridge(QObject):
         self._loading = False
         if cfg:
             self._settings = dict(cfg)
+            if not self._applying:
+                # an edit kept through a Save (_in_running_save) that now equals
+                # the pad is no change any more: drop it rather than rewrite it
+                for group in [g for g, v in self._staged.items()
+                              if self._base(g) is not None and self._diff(v, self._base(g)) == 0]:
+                    del self._staged[group]
         self._settings_status = error
         self.settingsChanged.emit()
 
