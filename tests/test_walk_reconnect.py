@@ -5,6 +5,7 @@ switch BEFORE it goes (measured 2026-12-19: confirmed at 0.05-0.17 s, gone at
 stop there. They now wait for the same pad and go on (control.PadWalk).
 
 No hardware: a fake 8K behind the real read queue, with the timings shortened."""
+import gc
 import json
 import os
 import sys
@@ -16,6 +17,7 @@ from unittest.mock import patch
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
+import shiboken6
 from PySide6.QtGui import QGuiApplication
 
 import backup
@@ -134,6 +136,12 @@ class WalkReconnectTests(unittest.TestCase):
         ]
         for p in self.patches:
             p.start()
+        # bridges other test files left running would reload their pages on each
+        # reconnect, through the same read queue (the app has only one)
+        for old in gc.get_objects():
+            if isinstance(old, GamesirBridge) and shiboken6.isValid(old):
+                old._light_timer.stop()
+                old._status_timer.stop()
         control._reset_reads()
         self.bridge = GamesirBridge()
         self.results = []
