@@ -7,7 +7,7 @@
 > This is a fork of **[Deadband](https://github.com/broroeror/deadband)**
 > by broroeror. It adds the **ATK Axe Pro** controller and a few fixes for the
 > **GameSir G7 Pro 8K PC (Aimlabs Edition)**. Upstream Deadband is merged in up
-> to commit `c0277a5` (2026-12-12), and its README follows below the line.
+> to commit `aab2eae` (2026-12-18), and its README follows below the line.
 
 ## Why this fork
 

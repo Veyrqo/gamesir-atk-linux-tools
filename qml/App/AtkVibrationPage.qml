@@ -53,7 +53,7 @@ Item {
                     width: parent.width
                     Text { text: qsTranslate("UI", "Left"); color: Theme.textDim
                            font.family: Theme.fontFamily; font.pixelSize: Theme.fontS }
-                    Item { width: parent.width - 70; height: 1 }
+                    RowFill {}
                     Text { text: leftSlider.value + "%"; color: Theme.text
                            font.family: Theme.fontFamily; font.pixelSize: Theme.fontS }
                 }
@@ -66,7 +66,7 @@ Item {
                     width: parent.width
                     Text { text: qsTranslate("UI", "Right"); color: Theme.textDim
                            font.family: Theme.fontFamily; font.pixelSize: Theme.fontS }
-                    Item { width: parent.width - 70; height: 1 }
+                    RowFill {}
                     Text { text: rightSlider.value + "%"; color: Theme.text
                            font.family: Theme.fontFamily; font.pixelSize: Theme.fontS }
                 }
