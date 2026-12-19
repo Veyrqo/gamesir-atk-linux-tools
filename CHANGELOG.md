@@ -7,6 +7,11 @@ curated, user-facing summary; the complete history is in git. Format loosely fol
 
 ## [Unreleased]
 
+### Fixed
+- **Game profiles: a controller in its dock or asleep is now switched when it
+  comes back.** Deadband used up its tries while the pad couldn't answer, so it
+  stayed on the wrong profile after a game started or closed.
+
 ## [0.9.1] — 2026-12-19
 
 ### Added

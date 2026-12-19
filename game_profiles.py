@@ -281,7 +281,12 @@ class GameProfiles(QObject):
                 and not getattr(b, '_backup_busy', False))
 
     def _ctl_current(self):
-        return self._bridge.activeProfile or None if self._ctl_switchable() else None
+        # A docked or sleeping pad still shows its last profile but ignores the
+        # switch: wait for it instead of using up the tries.
+        b = self._bridge
+        if not (self._ctl_switchable() and b.reachable and b.modeOk):
+            return None
+        return b.activeProfile or None
 
     def _ctl_send(self, n):
         self._bridge.setProfile(int(n))

@@ -13,6 +13,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from PySide6.QtCore import QCoreApplication, QSettings
 from PySide6.QtGui import QGuiApplication
 
+import controller_profile as profiles
 import game_profiles as gp
 
 _SETTINGS_DIR = tempfile.TemporaryDirectory()
@@ -289,6 +290,64 @@ class GameProfilesObject(unittest.TestCase):
         self.assertEqual(self.mouse.activeProfile, 5)
         g.setEnabled(False)
         self.assertEqual(self.mouse.activeProfile, 2)
+
+
+class FakePad:
+    """The bridge's side of an 8K. Docked or asleep it stays connected and shows
+    its last profile, but a switch command does nothing."""
+    def __init__(self, active=1):
+        self.connected = self.reachable = self.modeOk = True
+        self.activeProfile, self.sent = active, []
+
+    def setProfile(self, n):
+        self.sent.append(n)
+        if self.reachable and self.modeOk:
+            self.activeProfile = n
+
+
+@unittest.skipUnless(sys.platform.startswith('linux'), 'Linux only')
+class ControllerAway(unittest.TestCase):
+    def setUp(self):
+        QSettings().clear()
+        before = profiles.active()
+        profiles.set_active(profiles.G7_8K)
+        self.addCleanup(profiles.set_active, before)
+        self.scanner, self.pad = FakeScanner(), FakePad()
+        self.g = gp.GameProfiles(self.pad, None, scanner=self.scanner)
+        self.g.addProgram('game')
+        self.g.setDeviceProfile('exe:game', 'controller', 2)
+        self.g.setEnabled(True)
+
+    def ticks(self, running, n=gp.MAX_TRIES + 2):
+        self.scanner.running = {'exe:game': 1} if running else {}
+        for _ in range(n):
+            self.g.tick()
+
+    def test_game_starts_while_the_pad_is_away(self):
+        for flag in ('reachable', 'modeOk'):
+            with self.subTest(flag):
+                setattr(self.pad, flag, False)
+                self.ticks(True)
+                self.assertEqual(self.pad.sent, [])
+                setattr(self.pad, flag, True)
+                self.ticks(True)
+                self.assertEqual(self.pad.activeProfile, 2)
+                self.ticks(False)
+                self.assertEqual(self.pad.activeProfile, 1)
+                self.pad.sent.clear()
+
+    def test_game_closes_while_the_pad_is_docked(self):
+        self.ticks(True)
+        self.pad.reachable = False
+        self.ticks(False)
+        self.pad.reachable = True
+        self.ticks(False)
+        self.assertEqual(self.pad.activeProfile, 1)
+
+    def test_docked_pad_still_counts_as_switchable(self):
+        self.pad.reachable = False
+        self.g._check_devices()
+        self.assertTrue(self.g.controllerSwitchable)
 
 
 if __name__ == '__main__':
