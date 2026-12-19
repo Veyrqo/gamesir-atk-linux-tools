@@ -101,6 +101,8 @@ Window {
         property string bgImage: ""         // background image file url ("" = none)
         property real   bgDim: 0.55          // 0 = full image .. 1 = full theme bg
         property string bgFill: "crop"       // crop | fit | stretch | tile
+        property string bgPattern: ""        // Patterns id; drawn instead of bgImage
+        property string bgPatternJson: "{}"  // see Patterns.json
         property string ctrlPicJson: "{}"    // {controller model: picture file url}
     }
 
@@ -123,7 +125,14 @@ Window {
         category: "hints"
         property bool protonPollRateSeen: false
     }
+    Connections {
+        target: Patterns
+        function onCurrentChanged() { appearance.bgPattern = Patterns.current }
+        function onJsonChanged() { appearance.bgPatternJson = Patterns.json }
+    }
     Component.onCompleted: {
+        Patterns.json = appearance.bgPatternJson
+        Patterns.current = appearance.bgPattern
         Theme.density = appearance.density
         applyThemeJson()
         _loadPictures()
@@ -252,9 +261,9 @@ Window {
         appearance.themeJson = JSON.stringify(o)
     }
     function resetTheme() { Theme.resetColors(); appearance.themeJson = "{}" }
-    function applyImportedTheme(colorsJson) {
+    function applyImportedTheme(themeJson) {
         try {
-            var colors = JSON.parse(colorsJson)
+            var imported = JSON.parse(themeJson), colors = imported.colors
             Theme.resetColors(); Theme.applyColors(colors)
             var normalized = {}
             for (var i = 0; i < Theme.themeKeys.length; i++) {
@@ -262,6 +271,7 @@ Window {
                 if (colors[key] !== undefined) normalized[key] = colors[key]
             }
             appearance.themeJson = JSON.stringify(normalized)
+            if (imported.pattern) Patterns.apply(imported.pattern)
             themeFileStatus = qsTranslate("UI", "Theme imported")
             themeFileError = false
         } catch (e) {
@@ -274,7 +284,8 @@ Window {
 
     // Is the chosen background a video (played by MediaPlayer) vs a still/gif
     // image (AnimatedImage)? Drives which background layer is active.
-    readonly property bool bgIsVideo: /\.(webm|mp4|mkv|mov|m4v)$/i.test("" + appearance.bgImage)
+    readonly property bool bgShowsImage: appearance.bgImage !== "" && !Patterns.active
+    readonly property bool bgIsVideo: bgShowsImage && /\.(webm|mp4|mkv|mov|m4v)$/i.test("" + appearance.bgImage)
 
     // File picker for the background (png / jpeg / gif image, or webm / mp4 video).
     FileDialog {
@@ -284,7 +295,7 @@ Window {
                       qsTranslate("UI", "Images (*.png *.jpg *.jpeg *.gif)"),
                       qsTranslate("UI", "Video (*.webm *.mp4 *.mkv *.mov *.m4v)"),
                       qsTranslate("UI", "All files (*)")]
-        onAccepted: appearance.bgImage = selectedFile.toString()
+        onAccepted: { appearance.bgImage = selectedFile.toString(); Patterns.current = "" }
     }
     FileDialog {
         id: ctrlPicDialog
@@ -292,9 +303,8 @@ Window {
         nameFilters: [qsTranslate("UI", "Images (*.png *.jpg *.jpeg *.webp *.svg)"), qsTranslate("UI", "All files (*)")]
         onAccepted: win.setControllerPicture(bridge.controllerName, selectedFile.toString())
     }
-    FileDialog {
+    SaveDialog {
         id: ctrlTemplateDialog
-        fileMode: FileDialog.SaveFile
         title: qsTranslate("UI", "Save the %1 template").arg(bridge.controllerName)
         nameFilters: [qsTranslate("UI", "PNG images (*.png)")]
         defaultSuffix: "png"
@@ -311,15 +321,15 @@ Window {
             }, Qt.size(2000, Math.round(2000 / previewView.aspect)))
         }
     }
-    FileDialog {
+    SaveDialog {
         id: exportThemeDialog
-        fileMode: FileDialog.SaveFile
         title: qsTranslate("UI", "Export theme")
         nameFilters: [qsTranslate("UI", "JSON files (*.json)")]
         defaultSuffix: "json"
         currentFolder: StandardPaths.writableLocation(StandardPaths.DocumentsLocation)
         onAccepted: {
-            var err = bridge.exportTheme(selectedFile, JSON.stringify(win._currentThemeMap()))
+            var err = bridge.exportTheme(selectedFile, JSON.stringify(win._currentThemeMap()),
+                                         JSON.stringify(Patterns.active))
             win.themeFileStatus = err ? qsTranslate("UI", "Could not export theme: ") + err : qsTranslate("UI", "Theme exported")
             win.themeFileError = !!err
         }
@@ -361,7 +371,7 @@ Window {
         id: bgImg
         anchors.fill: parent
         visible: source != "" && !win.bgIsVideo
-        source: win.bgIsVideo ? "" : appearance.bgImage
+        source: win.bgIsVideo || !win.bgShowsImage ? "" : appearance.bgImage
         fillMode: appearance.bgFill === "fit" ? Image.PreserveAspectFit
                 : appearance.bgFill === "stretch" ? Image.Stretch
                 : appearance.bgFill === "tile" ? Image.Tile
@@ -385,11 +395,12 @@ Window {
             function onBgFillChanged()  { if (bgVideoLoader.item) bgVideoLoader.item.fillModeStr = appearance.bgFill }
         }
     }
+    PatternBackground { anchors.fill: parent; pattern: Patterns.active }
     Rectangle {
         anchors.fill: parent
-        visible: appearance.bgImage != ""
+        visible: win.bgShowsImage || Patterns.active !== null
         color: Theme.bg
-        opacity: appearance.bgDim
+        opacity: Patterns.active ? Patterns.active.dim : appearance.bgDim
     }
 
     ColumnLayout {
@@ -1322,10 +1333,7 @@ Window {
                             PillButton { label: qsTranslate("UI", "Import…"); onClicked: importThemeDialog.open() }
                             PillButton {
                                 label: qsTranslate("UI", "Export…")
-                                onClicked: {
-                                    exportThemeDialog.selectedFile = exportThemeDialog.currentFolder + "/deadband-theme.json"
-                                    exportThemeDialog.open()
-                                }
+                                onClicked: exportThemeDialog.openFor("Deadband theme")
                             }
                         }
                         Text {
@@ -1357,6 +1365,11 @@ Window {
 
                         // ------------------------------------------ Background
                         SectionHeader { text: qsTranslate("UI", "Background") }
+                        Loader {                         // the tiles exist only while Settings is open
+                            width: parent.width
+                            active: win.settingsOpen
+                            sourceComponent: PatternPicker {}
+                        }
                         Text {
                             width: parent.width; wrapMode: Text.WordWrap
                             text: qsTranslate("UI", "Use a PNG, JPEG, animated GIF — or a WEBM/MP4 video (played muted on loop) — behind the app. The dim slider keeps cards and text readable over busy media.")
@@ -1366,19 +1379,19 @@ Window {
                             width: parent.width; spacing: 8
                             PillButton { label: qsTranslate("UI", "Choose…"); onClicked: bgDialog.open() }
                             PillButton {
-                                label: qsTranslate("UI", "Clear"); visible: appearance.bgImage !== ""
+                                label: qsTranslate("UI", "Clear"); visible: win.bgShowsImage
                                 onClicked: appearance.bgImage = ""
                             }
                         }
                         Text {
-                            visible: appearance.bgImage !== ""
+                            visible: win.bgShowsImage
                             width: parent.width; elide: Text.ElideMiddle
                             text: "▸ " + decodeURIComponent(("" + appearance.bgImage).split('/').pop())
                             color: Theme.textFaint; font.family: Theme.fontFamily; font.pixelSize: Theme.fontS
                         }
                         // fill mode + dim (only meaningful once an image is set)
                         Row {
-                            visible: appearance.bgImage !== ""
+                            visible: win.bgShowsImage
                             width: parent.width; spacing: 8
                             Text {
                                 text: qsTranslate("UI", "Fit"); color: Theme.textDim; width: 72
@@ -1397,7 +1410,7 @@ Window {
                             }
                         }
                         Row {
-                            visible: appearance.bgImage !== ""
+                            visible: win.bgShowsImage
                             width: parent.width; spacing: 8
                             Text {
                                 text: qsTranslate("UI", "Dim"); color: Theme.textDim; width: 72
@@ -1434,7 +1447,7 @@ Window {
                             visible: bridge.controllerName !== ""
                             width: parent.width; spacing: 8
                             PillButton { label: qsTranslate("UI", "Choose…"); onClicked: ctrlPicDialog.open() }
-                            PillButton { label: qsTranslate("UI", "Save template…"); onClicked: ctrlTemplateDialog.open() }
+                            PillButton { label: qsTranslate("UI", "Save template…"); onClicked: ctrlTemplateDialog.openFor(bridge.controllerName + " template") }
                             PillButton {
                                 label: qsTranslate("UI", "Clear")
                                 visible: !!Theme.ctrlPictures[bridge.controllerName]
@@ -1482,8 +1495,12 @@ Window {
                             }
                             Repeater {
                                 model: bridge.controllers
-                                delegate: Row {
+                                delegate: Column {
+                                    id: ctrlRow
                                     required property var modelData
+                                    width: parent.width
+                                    spacing: 6
+                                  Row {
                                     width: parent.width
                                     spacing: 10
                                     ConnIcon {
@@ -1504,7 +1521,9 @@ Window {
                                             // the port IS the key, so show it rather than
                                             // implying the name is bound to the hardware
                                             text: qsTranslate("UI", "port ") + modelData.port +
-                                                  (modelData.live ? "" : " — " + modelData.status)
+                                                  (modelData.supported === false
+                                                   ? " — " + qsTranslate("UI", "not supported yet")
+                                                   : (modelData.live ? "" : " — " + modelData.status))
                                             color: modelData.live ? Theme.textFaint : Theme.warn
                                             font.family: Theme.fontFamily; font.pixelSize: Theme.fontS - 1
                                         }
@@ -1522,6 +1541,50 @@ Window {
                                         }
                                         onEditingFinished: win.setControllerName(modelData.id, text)
                                     }
+                                    PillButton {
+                                        // G7 Pro firmware 2.55 (#88): opt-in, 109b/109c only
+                                        visible: !!modelData.g7Handoff
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        label: qsTranslate("UI", "Firmware 2.55…")
+                                        onClicked: {
+                                            handoffBox.installed = bridge.g7HandoffInstalled()
+                                            handoffBox.commands = bridge.g7HandoffCommands(!handoffBox.installed)
+                                            handoffBox.visible = !handoffBox.visible
+                                        }
+                                    }
+                                  }
+                                    Column {
+                                        id: handoffBox
+                                        property bool installed: false
+                                        property string commands: ""
+                                        visible: false
+                                        width: parent.width
+                                        spacing: 6
+                                        Text {
+                                            width: parent.width; wrapMode: Text.WordWrap
+                                            color: Theme.textDim
+                                            font.family: Theme.fontFamily; font.pixelSize: Theme.fontS
+                                            text: handoffBox.installed
+                                                ? qsTranslate("UI", "The xpad hand-off for this G7 Pro is installed: xpad is kept off it, a helper sends it to its game mode when it connects, and Deadband does the same when it lets go. To undo it, run this, then replug the controller:")
+                                                : qsTranslate("UI", "On firmware 2.55, the kernel's xpad driver takes this G7 Pro out of its configuration mode as soon as it connects, so Deadband can't open it. This keeps xpad off this controller only (3537:109b and 109c) and installs a small helper that sends it to its game mode instead, unless Deadband is configuring it. Other controllers keep xpad. Deadband won't run anything itself; to install it, run this:")
+                                        }
+                                        Text {
+                                            width: parent.width; wrapMode: Text.WrapAnywhere
+                                            color: Theme.text; font.family: "monospace"; font.pixelSize: Theme.fontS
+                                            text: handoffBox.commands
+                                        }
+                                        Text {
+                                            visible: bridge.isNixos
+                                            width: parent.width; wrapMode: Text.WordWrap
+                                            color: Theme.warn
+                                            font.family: Theme.fontFamily; font.pixelSize: Theme.fontS
+                                            text: qsTranslate("UI", "On NixOS /etc/udev/rules.d is generated: add the two rules through services.udev.packages instead (with the helper's path changed to a store path).")
+                                        }
+                                        PillButton {
+                                            label: qsTranslate("UI", "Copy commands")
+                                            onClicked: bridge.copyText(handoffBox.commands)
+                                        }
+                                    }
                                 }
                             }
                         }
@@ -1529,6 +1592,10 @@ Window {
                         Divider { visible: (!bridge.remapOnly || bridge.seFullView) && bridge.backupSupported }   // else two stack
                         SectionHeader { visible: (!bridge.remapOnly || bridge.seFullView) && bridge.backupSupported; text: qsTranslate("UI", "Backup & Restore") }
                         BackupPanel { visible: (!bridge.remapOnly || bridge.seFullView) && bridge.backupSupported; width: parent.width }
+
+                        Divider { visible: mouse.present }
+                        SectionHeader { visible: mouse.present; text: qsTranslate("UI", "Mouse backup (G502 X)") }
+                        MouseBackupPanel { visible: mouse.present; width: parent.width }
 
 
                         Divider {}

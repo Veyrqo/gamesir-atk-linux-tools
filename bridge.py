@@ -18,7 +18,6 @@ import os
 import re
 import threading
 import time
-from datetime import datetime
 
 from PySide6.QtCore import QObject, Signal, Property, Slot, QTimer, QSettings
 
@@ -30,6 +29,7 @@ import vendors.gamesir.motion as motion
 import vendors.gamesir.macro as macro
 import vendors.gamesir.config as cfg
 from vendors.gamesir.models.g7pro import protocol as g7pro
+from vendors.gamesir.models.g7pro import handoff as g7handoff
 from vendors.gamesir.models.g7se import protocol as g7se
 from vendors.gamesir.models.supernova import editor as sn_editor
 from vendors.gamesir.models.supernova import protocol as supernova
@@ -41,6 +41,7 @@ import backup
 import register_transaction
 import button_capture
 import report_timing
+import save_names
 
 from PySide6.QtCore import QUrl
 
@@ -224,6 +225,7 @@ class GamesirBridge(QObject):
         self._diagDone.connect(self._on_diag_done)
         self._backup_busy = False
         self._reachable = None
+        self._walking = False           # a backup/restore/reset is switching profiles
         self._trigger_rumble_session = None
         self._report_timing = report_timing.TimingTest()
         self.pendingChanged.connect(self._on_pending_changed)
@@ -293,12 +295,7 @@ class GamesirBridge(QObject):
         self._light_timer = QTimer(self)
         self._light_timer.setInterval(120)       # gather record/config read chunks
         self._light_timer.timeout.connect(self._poll_status)
-        self._light_timer.timeout.connect(self._poll_lighting)
-        self._light_timer.timeout.connect(self._poll_lighting_8k)
-        self._light_timer.timeout.connect(self._poll_motion)
-        self._light_timer.timeout.connect(self._poll_macro)
-        self._light_timer.timeout.connect(self._poll_config)
-        self._light_timer.timeout.connect(self._poll_se_rates)
+        self._light_timer.timeout.connect(self._poll_registers)
         self._light_timer.start()
 
     def _apply_profile(self, prof):
@@ -512,6 +509,20 @@ class GamesirBridge(QObject):
         self._sleep_label = '10 min'
         self.lightsChanged.emit()
         self.lightingLoaded.emit()
+
+    def _poll_registers(self):
+        """Load whatever page data the active profile/slot still needs. Paused while
+        a backup, restore or reset walks the pad through its profiles: each switch
+        would queue this profile's reads, wiping values the walk already has, and
+        any left when it moves on are never answered and block the queue (#99)."""
+        if self._walking:
+            return
+        self._poll_lighting()
+        self._poll_lighting_8k()
+        self._poll_motion()
+        self._poll_macro()
+        self._poll_config()
+        self._poll_se_rates()
 
     def _poll_lighting(self):
         """Read the active lighting slot's real state once, whenever the active
@@ -1426,6 +1437,23 @@ class GamesirBridge(QObject):
         self._diag_busy = False
         self.diagChanged.emit()
 
+    @Slot(result=bool)
+    def g7HandoffInstalled(self):
+        """Is the G7 Pro xpad hand-off (#88) installed? A call, not a property:
+        the user installs it from a terminal, so re-ask when showing it."""
+        return g7handoff.installed()
+
+    @Slot(bool, result=str)
+    def g7HandoffCommands(self, install):
+        """The commands that install (writing the files they copy first) or
+        remove the G7 Pro xpad hand-off. Deadband never runs them itself."""
+        if not install:
+            return g7handoff.remove_commands()
+        try:
+            return g7handoff.install_commands(g7handoff.write_files())
+        except OSError as exc:
+            return f'# Could not write the files: {exc}'
+
     @Slot(str)
     def copyText(self, text):
         """Copy arbitrary text to the clipboard (the Diagnostics window's
@@ -1640,6 +1668,10 @@ class GamesirBridge(QObject):
             out.append({'id': c['id'], 'name': c['name'],
                         'port': c['port'], 'label': label,
                         'live': live, 'docked': docked, 'wired': c.get('wired'),
+                        # False for a model named but not configurable (known_ids)
+                        'supported': c.get('supported', True),
+                        # offer the opt-in xpad hand-off (#88) for this one
+                        'g7Handoff': g7handoff.applies(c.get('pid')),
                         'status': 'In dock' if docked
                                   else 'Connected' if live else 'No controller'})
         return out
@@ -2579,14 +2611,17 @@ class GamesirBridge(QObject):
         u = QUrl(url_or_path)
         return u.toLocalFile() if u.isLocalFile() else url_or_path
 
-    @Slot(str, str, result=str)
-    def exportTheme(self, url, colors_json):
+    @Slot(str, str, str, result=str)
+    def exportTheme(self, url, colors_json, pattern_json):
         """Save a user theme as a portable, versioned JSON file."""
         try:
             colors = json.loads(colors_json)
             if not isinstance(colors, dict):
                 raise ValueError('Theme colors must be a JSON object')
             data = {'format': 'deadband-theme', 'version': 1, 'colors': colors}
+            pattern = self._theme_pattern(json.loads(pattern_json))
+            if pattern:                       # versions before 0.10 ignore this key
+                data['pattern'] = pattern
             with open(self._to_path(url), 'w', encoding='utf-8') as f:
                 json.dump(data, f, indent=2, ensure_ascii=False)
                 f.write('\n')
@@ -2594,9 +2629,24 @@ class GamesirBridge(QObject):
         except (OSError, ValueError, TypeError) as e:
             return str(e)
 
+    @staticmethod
+    def _theme_pattern(p):
+        """The checked background pattern of a theme file, or None without one."""
+        if p is None:
+            return None
+        num = (int, float)
+        if not (isinstance(p, dict) and isinstance(p.get('id'), str)
+                and isinstance(p.get('colors'), list) and len(p['colors']) == 4
+                and all(isinstance(c, str) and re.fullmatch(r'#[0-9a-fA-F]{6}', c) for c in p['colors'])
+                and isinstance(p.get('size'), num) and 0.4 <= p['size'] <= 2.5
+                and isinstance(p.get('seed'), num) and 1 <= p['seed'] <= 9999
+                and isinstance(p.get('dim'), num) and 0 <= p['dim'] <= 1):
+            raise ValueError('Theme contains an invalid background pattern')
+        return {k: p[k] for k in ('id', 'colors', 'size', 'seed', 'dim')}
+
     @Slot(str, result=str)
     def importTheme(self, url):
-        """Read and validate theme JSON; return normalized colors JSON or error."""
+        """Read and validate a theme file; return {colors, pattern} JSON or an error."""
         try:
             with open(self._to_path(url), 'r', encoding='utf-8') as f:
                 data = json.load(f)
@@ -2612,42 +2662,59 @@ class GamesirBridge(QObject):
                                  or not re.fullmatch(r'#[0-9a-fA-F]{6}', v)
                                  for k, v in colors.items()):
                 raise ValueError('Theme contains invalid color values')
-            return json.dumps(colors)
+            return json.dumps({'colors': colors, 'pattern': self._theme_pattern(data.get('pattern'))})
         except (OSError, ValueError, TypeError) as e:
             return 'ERROR:' + str(e)
 
     @Property(str, constant=True)
-    def defaultBackupName(self):
-        # Model-aware, Deadband-branded name so backups from 2-3 controllers don't
-        # collide or look interchangeable. Slug the active profile's short name
-        # ("G7 Pro 8K" -> "g7-pro-8k") from the SAME source backup.py stamps into the
-        # file's `device` field (profiles.active()), so the name always matches what
-        # import validates against. active() defaults to the Cyclone and is never
-        # None. The timestamp carries H:M:S so two same-day backups of one controller
-        # don't propose the same name (the Save dialog would offer to overwrite).
-        # Read imperatively on each button click (not bound), so constant=True holds.
-        short = profiles.active().short or 'controller'
-        slug = '-'.join(filter(None,
-            ''.join(c if c.isalnum() else '-' for c in short.lower()).split('-')))
-        return f'deadband_{slug or "controller"}_{datetime.now():%Y%m%d-%H%M%S}.json'
+    def backupDevice(self):
+        """Device part of a backup's suggested name, from the SAME source backup.py
+        stamps into the file's `device` field, so it matches what import validates.
+        Read on each click (not bound), so constant=True holds."""
+        return profiles.active().short or 'Controller'
 
-    def _backup_done(self, ok, msg):
+    @Slot(str, str, str, result=str)
+    def suggestFileName(self, folder, what, suffix):
+        return save_names.suggest(self._to_path(folder), what, suffix)
+
+    @Slot(str)
+    def showFileName(self, name):
+        save_names.show(name)
+
+    def _backup_done(self, ok, msg, changed=True):
+        # A restore or reset changes the device underneath us: re-read everything.
+        # An export changes nothing, so it only restarts the loads it interrupted
+        # and leaves unsaved edits alone. Set before the pollers resume.
+        if changed or self._config_loading is not None:
+            self._loaded_profile = None
+            self._config_loading = None
+            self._g7_dock_loading = False
+        if changed or self._led_loading is not None:
+            self._loaded_led_slot = None
+            self._led_loading = None
+        if changed or self._m_loading:
+            self._m_profile = None
+            self._m_loading = False
+        if changed or self._macro_loading:
+            self._macro_profile = None
+            self._macro_loading = False
+        if changed or self._l8_loading:
+            self._l8_loaded = False
+            self._l8_loading = False
+        self._walking = False
         self._backup_busy = False
         self.backupBusyChanged.emit()
         self.backupStatus.emit(ok, msg)
-        # A restore changes the device underneath us — re-read everything.
-        self._loaded_profile = None
-        self._loaded_led_slot = None
 
     @Slot(str)
     def exportBackup(self, url):
         if self._backup_busy or (self._prof is profiles.G7_SE and not self._se_full_view()):
             return
-        self._backup_busy = True
+        self._backup_busy = self._walking = True
         self.backupBusyChanged.emit()
         backup.export_async(self._to_path(url),
                             on_progress=lambda d, t: self.backupProgress.emit(d, t),
-                            on_done=self._backup_done)
+                            on_done=lambda ok, msg: self._backup_done(ok, msg, changed=False))
 
     @Slot(str)
     def importBackup(self, url):
@@ -2658,7 +2725,7 @@ class GamesirBridge(QObject):
         except (OSError, ValueError) as e:
             self.backupStatus.emit(False, str(e))
             return
-        self._backup_busy = True
+        self._backup_busy = self._walking = True
         self.backupBusyChanged.emit()
         # apply_backup validates + flattens the restore plan SYNCHRONOUSLY (and
         # raises on a malformed-but-schema-valid file, or one whose writes escape
@@ -2670,7 +2737,7 @@ class GamesirBridge(QObject):
                                 on_progress=lambda d, t: self.backupProgress.emit(d, t),
                                 on_done=self._backup_done)
         except Exception as e:
-            self._backup_busy = False
+            self._backup_busy = self._walking = False
             self.backupBusyChanged.emit()
             self.backupStatus.emit(False, f'Backup is not restorable: {e}')
 
@@ -3258,6 +3325,32 @@ class GamesirBridge(QObject):
         snapshot_motion = copy.deepcopy(self._m) if self._m_dirty else None
         jobs = [(key, r, r.get('bank', default_bank), r['addr'], list(r['data']))
                 for key, r in snapshot_pending.items()]
+        kb_keys = set()
+        if self._prof is profiles.G7_PRO and g7pro.keyboard_binds_limited(state.get('firmware')):
+            # Keyboard/mouse binds on firmware 2.55 (#88; see protocol.py): never
+            # wired, never on the running profile, one per session, after the
+            # other edits.
+            kb = [(key, bank, g7pro.keyboard_bind_name(addr, data))
+                  for key, _r, bank, addr, data in jobs]
+            kb = [(key, bank, name) for key, bank, name in kb if name]
+            if kb:
+                names = ', '.join(name for _key, _bank, name in kb)
+                if state.get('wired'):
+                    self._set_apply_status(
+                        f'Apply refused: on this firmware, keyboard and mouse binds ({names}) '
+                        'can only be saved through the wireless dongle. Connect the '
+                        'controller by its dongle and Save again. Your edits are kept.')
+                    return
+                if any(bank == self._prof.profile_bank(state.get('profile'))
+                       for _key, bank, _name in kb):
+                    self._set_apply_status(
+                        f'Apply refused: on this firmware, keyboard and mouse binds ({names}) '
+                        "can't be saved to the profile the controller is using. Edit "
+                        'another profile, Save, then switch the controller to it. Your '
+                        'edits are kept.')
+                    return
+                kb_keys = {key for key, _bank, _name in kb}
+                jobs.sort(key=lambda job: job[0] in kb_keys)    # stable: kb binds last
 
         prof = self._prof
         style = prof.write_style           # capture: don't reframe if we switch
@@ -3267,12 +3360,30 @@ class GamesirBridge(QObject):
         self._set_apply_status('Applying…')
         def run():
             written, failed_at = [], None
+            kb_written = []
+            session = gen
+            verified = False
             try:
+                if kb_keys:
+                    state['g7_kb_writing'] = True
                 for key, r, bank, addr, data in jobs:
+                    if key in kb_keys:
+                        if not kb_written:
+                            # confirm the other edits while the pad still answers
+                            self._verify_applied(written, session)
+                            verified = True
+                        else:
+                            # the pad refuses everything after a keyboard bind
+                            # until a new session: reopen it before the next one
+                            session = self._g7_new_session(session)
+                            if session is None:
+                                failed_at = addr
+                                break
                     # write_reg refuses once the handle is rebound, so a controller
                     # switch mid-Apply drops the remaining edits rather than writing
                     # them to the newly-selected unit.
-                    if not control.write_reg(bank, addr, list(data), write_style=style, gen=gen):
+                    if not control.write_reg(bank, addr, list(data), write_style=style,
+                                             gen=session):
                         failed_at = addr
                         break
                     # landed: it's the new baseline; unstage it unless the user
@@ -3289,7 +3400,7 @@ class GamesirBridge(QObject):
                           and addr in {a for _n, a in g7pro.REMAP_SLOTS}
                           and expected[:2] == [0, 0]):
                         expected = [0]
-                    written.append((bank, addr, expected))
+                    (kb_written if key in kb_keys else written).append((bank, addr, expected))
                     time.sleep(0.03)   # these controllers DROP back-to-back vendor
                                        # commands (a multi-byte curve block right after
                                        # another edit is the classic casualty); pace
@@ -3299,7 +3410,17 @@ class GamesirBridge(QObject):
                         self._m_loaded = snapshot_motion
                         self._m_dirty = self._m != snapshot_motion
                     self._m_init = {}                  # the staged full blocks went out
-                self._verify_applied(written, gen)
+                if kb_written:
+                    # read the keyboard binds back in a fresh session too
+                    fresh = self._g7_new_session(session) if session is not None else None
+                    if fresh is not None:
+                        self._verify_applied(written + kb_written, fresh)
+                    else:
+                        self._set_apply_status('⚠ Keyboard binds sent, but the controller '
+                                               "didn't reconnect to confirm them.")
+                elif not verified:
+                    self._verify_applied(written, gen)
+                written = written + kb_written
                 if failed_at is not None:
                     self._set_apply_status(
                         f'⚠ Save stopped at {self._addr_name(failed_at)}: '
@@ -3315,10 +3436,28 @@ class GamesirBridge(QObject):
             except Exception as e:
                 self._set_apply_status(f'Apply failed: {e}. Unsaved edits are kept.')
             finally:
+                state['g7_kb_writing'] = False
                 self._backup_busy = False
                 self.backupBusyChanged.emit()
                 self.pendingChanged.emit()
         threading.Thread(target=run, daemon=True).start()
+
+    def _g7_new_session(self, gen, timeout=10.0):
+        """Have the reader close the G7 session and open a new one (firmware
+        2.55 refuses everything after a keyboard bind until then, #88), and
+        wait for it. Returns the new session's generation, or None."""
+        state['g7_restart'] = True
+        deadline = time.monotonic() + timeout
+        while time.monotonic() < deadline:
+            new = control.generation()
+            if (new != gen and state.get('config_claimed')
+                    and state.get('driving') is not None
+                    and state.get('driving') == state.get('selected')):
+                time.sleep(0.5)            # a few heartbeats before writing
+                return new if control.generation() == new else None
+            time.sleep(0.05)
+        state.pop('g7_restart', None)
+        return None
 
     def _apply_transactional(self):
         if self._backup_busy or not self._pending:
@@ -3587,6 +3726,10 @@ class GamesirBridge(QObject):
 
         if ok == total:
             self._set_apply_status('Applied ✓  %d/%d confirmed' % (ok, total))
+        elif ok == 0 and unknown == total and state.get('g7_rejecting'):
+            self._set_apply_status('⚠ The controller refused this setting and stopped '
+                                   'answering. Unplug and replug it; the setting was '
+                                   'not saved.')
         elif ok == 0 and unknown == total:
             self._set_apply_status('⚠ Could not confirm — no read-back '
                                    '(is the controller in Xbox mode?)')
@@ -3698,7 +3841,7 @@ class GamesirBridge(QObject):
         if not banks:
             return
         self._drop_profile_pending()
-        self._backup_busy = True
+        self._backup_busy = self._walking = True
         self.backupBusyChanged.emit()
         style = prof.write_style
         gen = control.generation()

@@ -90,6 +90,13 @@ except Exception:                      # partial install -- report what we can
     KALEID_IDENTITIES = {}
     KALEID_WRITABLE = ()
 
+# GameSir models Deadband can name but not configure yet.
+try:
+    from vendors.gamesir import known_ids as _known
+except Exception:                      # partial install -- report what we can
+    class _known:
+        model = describe = staticmethod(lambda pid: None)
+
 # The Super Nova: recognised, never opened for configuration. Named so a report
 # says "Super Nova dongle" rather than an unknown 3537 id.
 try:
@@ -603,7 +610,8 @@ def _collect_portable():
         raw = any(n.startswith('usb:') for n in c['nodes'])
         rep['controllers'].append({
             'id': c['id'], 'pid': c['pid'], 'product': c.get('product') or '',
-            'model': prof.short if prof else 'not recognised', 'bcd': c.get('bcd'),
+            'model': prof.short if prof else (_known.describe(c['pid']) or 'not recognised'),
+            'bcd': c.get('bcd'),
             'via': 'raw USB' if raw else 'HID', 'nodes': list(c['nodes'])})
         if raw and not rep['raw_usb']:
             rep['verdict'].append(
@@ -841,7 +849,8 @@ def collect():
                     meta = dev.get('usb') or {}
                     node = '/dev/bus/usb/%03d/%03d' % (meta.get('bus', 0), meta.get('address', 0))
                     rep['usb_devices'].append({
-                        'pid': dev['pid'], 'identity': 'not recognised', 'g7se': False,
+                        'pid': dev['pid'], 'g7se': False,
+                        'identity': _known.describe(dev['pid']) or 'not recognised',
                         'product': dev.get('product', ''), 'port': dev['port'],
                         'node': node, 'access': os.access(node, os.R_OK | os.W_OK),
                         'interfaces': _interfaces(meta.get('sysfs')),
@@ -898,6 +907,17 @@ def collect():
                 f'GameSir 3537:{n["pid"]:04x} found, an identity Deadband doesn\'t recognise '
                 'yet. Its interfaces are listed under Devices; please share this report '
                 'in an issue so it can be added.')
+    # Models Deadband can name but not configure yet (vendors/gamesir/known_ids).
+    seen = set()
+    for c in gsnodes + rep['usb_devices']:
+        name = _known.model(c['pid'])
+        if name and c['pid'] not in seen:
+            seen.add(c['pid'])
+            rep['verdict'].append(
+                f'GameSir {name} (3537:{c["pid"]:04x}) found. Deadband recognises this '
+                'model but can\'t configure it yet, so it only shows its input and never '
+                'sends it settings. Please share this report in an issue so support can '
+                'be added.')
     if not gsnodes and not rep['usb_devices'] and not rep['g7se_devices']:
         others = _platform_mode_devices()
         if others:
@@ -1431,6 +1451,64 @@ def _probe_buttons():
     return out
 
 
+def _probe_motion():
+    """Supported Cyclone-family pads: the whole gyro block of the ACTIVE profile,
+    raw, including the bytes Deadband has no name for. Pads whose block was never
+    set up can behave differently for the same setting (issue #78). Read-only."""
+    import controller_profile as profiles
+    try:
+        import hidcompat as hid
+    except Exception as e:
+        return ['### Probe: motion settings', f'- HID library unavailable: {e}']
+    out = ['### Probe: motion settings (active profile, raw)']
+    seen = set()
+    for d in hid.enumerate():
+        if d.get('vendor_id') != 0x3537 or d.get('path') in seen:
+            continue
+        seen.add(d.get('path'))
+        prof = profiles.detect_one(d.get('product_id'), d.get('product_string') or '')
+        if (prof is None or prof.write_style != 'cyclone' or not prof.motion
+                or prof.motion.get('tilt_offset') is None):
+            continue
+        path = d.get('path')
+        node = os.path.basename(path.decode() if isinstance(path, bytes) else path)
+        if '0x0f' not in _vendor_channel(os.path.join('/sys/class/hidraw', node)):
+            continue
+        dev = hid.device()
+        try:
+            dev.open_path(path)
+            dev.set_nonblocking(True)
+            out += _motion_block(dev, prof, node)
+        except Exception as e:
+            out.append(f'- {prof.short} on /dev/{node}: {e}')
+        finally:
+            dev.close()
+    if len(out) == 1:
+        out.append('- no controller with this layout connected')
+    return out
+
+
+def _motion_block(dev, prof, node):
+    def ask(cmd, want):
+        for _ in range(3):                       # pads drop back-to-back commands
+            r = _ask(dev, cmd, want)
+            if r is not None:
+                return r
+            time.sleep(0.05)
+    r = ask((0x0F, 0x0B), (0x10, 0x0C))
+    if r is None:
+        return [f'- {prof.short} on /dev/{node}: no profile answer (asleep, or not in Xbox mode?)']
+    bank = r[2]
+    out = [f'- {prof.short} on /dev/{node}, profile {bank}']
+    step = prof.motion['tilt_offset']
+    for name, base in (('Aim', prof.motion['act_method']), ('Tilt', prof.motion['act_method'] + step)):
+        r = ask((0x0F, 0x04, bank, base >> 8, base & 0xFF, step),
+                (0x10, 0x05, bank, base >> 8, base & 0xFF, step))
+        out.append(f'    {name:<4} @0x{base:04x}: '
+                   + (r[6:6 + step].hex(' ') if r is not None else 'no reply'))
+    return out
+
+
 def _probe_g7_unconfirmed():
     """G7 Pro editions Deadband recognises but doesn't configure yet (any in
     UNCONFIRMED_EDITIONS): does the config channel answer at all? Claims
@@ -1493,7 +1571,7 @@ def probe():
     """The --probe sections, as report lines. Close Deadband first: it holds
     the same devices."""
     lines = ['', '## Probe (read-only device questions; close Deadband first)']
-    parts = ((_probe_gamesir, _probe_buttons, _probe_g7_unconfirmed, _probe_mouse)
+    parts = ((_probe_gamesir, _probe_buttons, _probe_motion, _probe_g7_unconfirmed, _probe_mouse)
              if sys.platform.startswith('linux') else (_probe_gamesir_portable, _probe_mouse))
     for part in parts:
         try:

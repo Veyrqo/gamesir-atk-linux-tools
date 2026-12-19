@@ -8,6 +8,32 @@ curated, user-facing summary; the complete history is in git. Format loosely fol
 ## [Unreleased]
 
 ### Added
+- **Pattern backgrounds.** Settings → Appearance has 13 patterns to put behind the
+  app: tie-dye, shattered, woodland and digital camo, topographic lines, liquid
+  marble, aurora, low poly, honeycomb, paint splatter, synthwave, Damascus steel
+  and retro waves. Each has four colors you pick yourself (or **Match theme**), a
+  size and a dim level, and **Shuffle** deals a new variation. Exported themes
+  include the pattern. Patterns need graphics acceleration.
+- **More GameSir controllers are named.** A GameSir controller Deadband can't
+  configure yet now shows by name, marked "not supported yet", instead of as
+  "Unknown": the Cyclone 3, Nova Vision, Tegenaria Lite, Tarantula Pro, more
+  G7 Pro 8K PC editions and other Cyclone 2 versions. Deadband shows their input
+  and never sends them settings. `deadband --doctor` names them too, so a report
+  says which model to add.
+
+### Changed
+- **Settings are checked when Deadband starts.** A damaged or invalid saved
+  setting (theme colours, background, language, controller names) is repaired
+  instead of breaking the window, and anything still missing from very old
+  versions is carried over. Settings from newer versions are left alone. By
+  [@mrnutss12](https://github.com/mrnutss12) (#101).
+
+## [0.9.0] — 2026-12-17
+
+### Added
+- **Ukrainian.** Settings → Language now offers Українська, and it's picked
+  automatically on a Ukrainian system. Native-speaker corrections are welcome
+  (`translations/README.md`). By [@mrnutss12](https://github.com/mrnutss12) (#94).
 - **A note when the poll rate is above 1000 Hz**: Proton and Wine games can fall
   further and further behind at those rates while the sticks move, because
   Wine passes on every controller report one by one. Native games are fine.
@@ -38,8 +64,52 @@ curated, user-facing summary; the complete history is in git. Format loosely fol
   rule now grants access to the G502 X's input and to `/dev/uinput` for this.
 - A button set to **Shift** in GameSir's app now shows as "Shift" instead of
   `0xe7` (#87). Setting Shift and editing the shift layer aren't supported yet.
+- **More keys for G502 X buttons:** "Choose a key…" now has Page Up, Page Down and
+  Insert, plus F13–F24 and the number pad under "More keys", the same keyboard as
+  the Macros tab. Suggested by [@Lurgainn](https://github.com/Lurgainn) (#97).
+- **Back up and restore the whole G502 X.** Settings → Mouse backup saves all five
+  profiles, both button layers, DPI, polling rate, macros and Toggle macros to one
+  file, and puts them back. The file is checked before anything is written, the
+  mouse's current setup is saved first, and a write that fails is undone.
+  Suggested by [@Lurgainn](https://github.com/Lurgainn) (#98).
+- **An opt-in xpad hand-off for the G7 Pro Shadow Ember on firmware 2.55**
+  (`3537:109b`/`109c`). On that firmware the kernel's xpad driver takes the pad
+  out of its configuration mode as soon as it connects, so Deadband can't open
+  it. Settings → Controllers now has a "Firmware 2.55…" button next to it that
+  shows the commands to keep xpad off that pad only and to install a small
+  helper that sends it to its game mode when it connects, unless Deadband is
+  configuring it. Deadband does the same when it lets go. Other controllers,
+  GameSir's included, keep xpad. The same button shows how to remove it.
+  Found and tested by [@Marcio2AA](https://github.com/Marcio2AA) (#88).
+- `deadband --doctor --probe` also prints the raw motion settings of the active
+  profile, to compare pads that treat the same setting differently (#78).
 
 ### Fixed
+- **Labels and values that drifted out of line.** Values and switches meant to
+  sit at a card's right edge (Motion's invert switches and deadzone ranges,
+  lighting brightness and speed, and others) now do, whatever the label
+  length; longer translations pushed them about, or off the card. The 🌐 in
+  the language menu and the 🖱 on the Mouse button sit level with their text.
+  By [@mrnutss12](https://github.com/mrnutss12) (#95), like the next two.
+- **G7 Pro: L5/R5 no longer overlap LB/RB** on the controller drawing, and the
+  Home indicator's selection glow fades out instead of ending in a square.
+- **Lighting:** zone names fit their buttons in every language, and the zone
+  card's title and the keyframe Pause button are translated.
+- **Backups no longer time out partway.** While Export switched through the four
+  profiles, the app's own pages reloaded for each one. That wiped values the
+  backup had already read and could leave a read the controller never answers,
+  so it ended in "Timed out reading …/479 registers". The pages now wait until
+  Export, Restore or Reset all is done. Export also keeps your unsaved edits, and
+  gives up within seconds, not minutes, if the controller stops answering.
+  Found by [@Carloplayz](https://github.com/Carloplayz) (#99).
+- **Save windows suggest a name you can see**, such as `2026_12_17_G502_X.json`,
+  for controller and mouse backups, themes and picture templates. The AppImage's
+  save window left the File name box empty and saved under a name it never
+  showed. A second backup on the same day gets `_2` instead of replacing the first.
+- **Ctrl, Shift, Alt and Meta in the G502 X's "Choose a key…" window** closed it
+  instead of being selected, so a button couldn't be set to a combo like Ctrl+W.
+  So did a click on an empty part of the window. Found by
+  [@Lurgainn](https://github.com/Lurgainn) (#96).
 - **"Charging" on the G7 Pro 8K PC Aimlabs edition.** Its pad flags charging in a
   different byte from the Nioh's, so the status bar never showed it. Deadband
   now reads both. Found by [@Veyrqo](https://github.com/Veyrqo) (#89).
@@ -49,10 +119,24 @@ curated, user-facing summary; the complete history is in git. Format loosely fol
   Now Save refuses with the reason, and every edit that didn't reach the pad
   stays staged so you can Save again. Found by
   [@Marcio2AA](https://github.com/Marcio2AA) (#88).
+- The AppImage now runs under NixOS's `appimage-run`, which has no `libzstd`, so
+  QtCore failed to load. It brings its own `libzstd` and `libxcb-cursor` (needed
+  by Qt on X11/XWayland). By [@Marcio2AA](https://github.com/Marcio2AA) (#88).
 - A G7 Pro in a game mode without a settings channel (firmware 2.55's
   `6700`/`6701`, which still call themselves "GameSir-G7 Pro") is no longer
   tried as an untested edition. That loop claimed it, waited, let go and tried
   again every few seconds, kicking you out of the editor (#88).
+- **Keyboard and mouse binds on G7 Pro firmware 2.55.** That firmware refuses
+  them over the cable and then stops answering until it's replugged. Through
+  the dongle it takes one per connection, and one on the profile in use sends
+  the pad straight to its game mode. Save now explains the first and last cases
+  instead of trying, and through the dongle writes one bind at a time,
+  reconnecting between them, after your other edits. Other firmware saves as
+  before (#88).
+- A G7 Pro that refuses a setting (`3c 06 01`) no longer gets the same reads
+  sent again four times a second. On firmware 2.55 the pad then refuses every
+  request until it is replugged; Deadband now stops asking and says to replug
+  it (#88).
 - `deadband --doctor --probe` could report "no reply" from controllers that
   answer late while streaming input fast, like the Tarantula Pro 8K, or file an
   answer under the wrong question. Each answer is now matched to its question,

@@ -13,7 +13,7 @@
     <name>UI</name>
     <message>
         <location filename="../qml/App/AxisConfigPage.qml" line="+13"/>
-        <location filename="../qml/Main.qml" line="+843"/>
+        <location filename="../qml/Main.qml" line="+854"/>
         <source>Left Stick</source>
         <translation>Stick gauche</translation>
     </message>
@@ -149,11 +149,13 @@
     </message>
     <message>
         <location line="+7"/>
+        <location filename="../qml/App/MouseBackupPanel.qml" line="+27"/>
         <source>Back up to file…</source>
         <translation>Sauvegarder dans un fichier…</translation>
     </message>
     <message>
-        <location line="+10"/>
+        <location line="+8"/>
+        <location filename="../qml/App/MouseBackupPanel.qml" line="+7"/>
         <source>Restore from file…</source>
         <translation>Restaurer depuis un fichier…</translation>
     </message>
@@ -178,15 +180,17 @@
         <translation> blocs</translation>
     </message>
     <message>
-        <location line="+14"/>
+        <location line="+13"/>
         <source>Save controller backup</source>
         <translation>Enregistrer la sauvegarde de la manette</translation>
     </message>
     <message>
         <location line="+1"/>
         <location line="+9"/>
-        <location filename="../qml/Main.qml" line="-575"/>
-        <location line="+13"/>
+        <location filename="../qml/App/MouseBackupPanel.qml" line="+17"/>
+        <location line="+9"/>
+        <location filename="../qml/Main.qml" line="-577"/>
+        <location line="+14"/>
         <source>JSON files (*.json)</source>
         <translation>Fichiers JSON (*.json)</translation>
     </message>
@@ -452,7 +456,7 @@ Utilisez Configurer la manette en haut pour modifier ou actualiser les réglages
     <message>
         <location line="+9"/>
         <location filename="../qml/App/Lights8kPage.qml" line="+121"/>
-        <location line="+185"/>
+        <location line="+193"/>
         <location filename="../qml/App/LightsPage.qml" line="+203"/>
         <source>Brightness</source>
         <translation>Luminosité</translation>
@@ -468,7 +472,7 @@ Utilisez Configurer la manette en haut pour modifier ou actualiser les réglages
         <translation>%1 min</translation>
     </message>
     <message>
-        <location filename="../qml/App/Lights8kPage.qml" line="-207"/>
+        <location filename="../qml/App/Lights8kPage.qml" line="-215"/>
         <source>Controller Light</source>
         <translation>Éclairage de la manette</translation>
     </message>
@@ -483,7 +487,7 @@ Utilisez Configurer la manette en haut pour modifier ou actualiser les réglages
         <translation>Voyant Home</translation>
     </message>
     <message>
-        <location line="+89"/>
+        <location line="+97"/>
         <source>Quadrant </source>
         <translation>Quadrant </translation>
     </message>
@@ -499,7 +503,7 @@ Utilisez Configurer la manette en haut pour modifier ou actualiser les réglages
     </message>
     <message>
         <location line="+17"/>
-        <location filename="../qml/App/LightsPage.qml" line="+220"/>
+        <location filename="../qml/App/LightsPage.qml" line="+230"/>
         <source>Restore default lighting</source>
         <translation>Rétablir l’éclairage par défaut</translation>
     </message>
@@ -511,7 +515,7 @@ Utilisez Configurer la manette en haut pour modifier ou actualiser les réglages
     </message>
     <message>
         <location line="+14"/>
-        <location filename="../qml/App/LightsPage.qml" line="-194"/>
+        <location filename="../qml/App/LightsPage.qml" line="-204"/>
         <source>Power</source>
         <translation>Alimentation</translation>
     </message>
@@ -549,7 +553,7 @@ Utilisez Configurer la manette en haut pour modifier ou actualiser les réglages
     </message>
     <message>
         <location line="+20"/>
-        <location filename="../qml/Main.qml" line="+884"/>
+        <location filename="../qml/Main.qml" line="+885"/>
         <source>Presets</source>
         <translation>Préréglages</translation>
     </message>
@@ -589,7 +593,7 @@ Utilisez Configurer la manette en haut pour modifier ou actualiser les réglages
         <translation>Réveiller en soulevant</translation>
     </message>
     <message>
-        <location line="+93"/>
+        <location line="+103"/>
         <source>Home and Profile lights the wrong way round on your controller?</source>
         <translation>Les voyants Home et de profil sont inversés sur votre manette ?</translation>
     </message>
@@ -622,6 +626,11 @@ Utilisez Configurer la manette en haut pour modifier ou actualiser les réglages
         <location line="+1"/>
         <source>Play</source>
         <translation>Lire</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Pause</source>
+        <translation>Pause</translation>
     </message>
     <message>
         <location filename="../qml/App/MacroPage.qml" line="+148"/>
@@ -1017,7 +1026,7 @@ Utilisez Configurer la manette en haut pour modifier ou actualiser les réglages
         <translation>Actif est le DPI au démarrage. Les boutons DPI haut / bas / cycle parcourent les paliers ci-dessus ; utilisez des valeurs distinctes. Le niveau Précision s’active uniquement pendant le maintien du bouton.</translation>
     </message>
     <message>
-        <location filename="../qml/App/MouseKeyPicker.qml" line="+76"/>
+        <location filename="../qml/App/MouseKeyPicker.qml" line="+46"/>
         <source>Assign a key</source>
         <translation>Affecter une touche</translation>
     </message>
@@ -1272,7 +1281,7 @@ Utilisez Configurer la manette en haut pour modifier ou actualiser les réglages
     <message>
         <location filename="../qml/App/MousePage.qml" line="-60"/>
         <location filename="../qml/App/TargetPicker.qml" line="+85"/>
-        <location filename="../qml/Main.qml" line="-881"/>
+        <location filename="../qml/Main.qml" line="-892"/>
         <source>Buttons</source>
         <translation>Boutons</translation>
     </message>
@@ -1400,7 +1409,7 @@ Utilisez Configurer la manette en haut pour modifier ou actualiser les réglages
     </message>
     <message>
         <location line="+8"/>
-        <location filename="../qml/Main.qml" line="+368"/>
+        <location filename="../qml/Main.qml" line="+379"/>
         <location line="+513"/>
         <source>Configure controller</source>
         <translation>Configurer la manette</translation>
@@ -1615,7 +1624,7 @@ Utilisez Configurer la manette en haut pour modifier ou actualiser les réglages
     </message>
     <message>
         <location line="+1"/>
-        <location filename="../qml/Main.qml" line="+636"/>
+        <location filename="../qml/Main.qml" line="+633"/>
         <source>Background</source>
         <translation>Arrière-plan</translation>
     </message>
@@ -1768,7 +1777,7 @@ Utilisez Configurer la manette en haut pour modifier ou actualiser les réglages
         <translation>Test en cours…</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="-1165"/>
+        <location filename="../qml/Main.qml" line="-1173"/>
         <source>this profile</source>
         <translation>ce profil</translation>
     </message>
@@ -1794,12 +1803,12 @@ Utilisez Configurer la manette en haut pour modifier ou actualiser les réglages
     </message>
     <message>
         <location line="+1"/>
-        <location line="+842"/>
+        <location line="+853"/>
         <source>Motion</source>
         <translation>Mouvement</translation>
     </message>
     <message>
-        <location line="-841"/>
+        <location line="-852"/>
         <source>Device</source>
         <translation>Appareil</translation>
     </message>
@@ -1810,17 +1819,17 @@ Utilisez Configurer la manette en haut pour modifier ou actualiser les réglages
     </message>
     <message>
         <location line="+1"/>
-        <location line="+815"/>
+        <location line="+826"/>
         <source>Macros</source>
         <translation>Macros</translation>
     </message>
     <message>
-        <location line="-813"/>
+        <location line="-824"/>
         <source>DPI</source>
         <translation>DPI</translation>
     </message>
     <message>
-        <location line="+133"/>
+        <location line="+143"/>
         <source>Theme imported</source>
         <translation>Thème importé</translation>
     </message>
@@ -1831,7 +1840,7 @@ Utilisez Configurer la manette en haut pour modifier ou actualiser les réglages
         <translation>Impossible d’importer le thème : </translation>
     </message>
     <message>
-        <location line="-53"/>
+        <location line="-52"/>
         <source>Choose a background image or video</source>
         <translation>Choisir une image ou vidéo de fond</translation>
     </message>
@@ -1867,7 +1876,7 @@ Utilisez Configurer la manette en haut pour modifier ou actualiser les réglages
         <translation>Images (*.png *.jpg *.jpeg *.webp *.svg)</translation>
     </message>
     <message>
-        <location line="+6"/>
+        <location line="+5"/>
         <source>Save the %1 template</source>
         <translation>Enregistrer le modèle de %1</translation>
     </message>
@@ -1887,12 +1896,12 @@ Utilisez Configurer la manette en haut pour modifier ou actualiser les réglages
         <translation>Impossible d’enregistrer le modèle ici</translation>
     </message>
     <message>
-        <location line="+7"/>
+        <location line="+6"/>
         <source>Export theme</source>
         <translation>Exporter le thème</translation>
     </message>
     <message>
-        <location line="+6"/>
+        <location line="+7"/>
         <source>Could not export theme: </source>
         <translation>Impossible d’exporter le thème : </translation>
     </message>
@@ -1907,7 +1916,7 @@ Utilisez Configurer la manette en haut pour modifier ou actualiser les réglages
         <translation>Importer un thème</translation>
     </message>
     <message>
-        <location line="+169"/>
+        <location line="+170"/>
         <source>Release to games</source>
         <translation>Libérer pour les jeux</translation>
     </message>
@@ -2230,12 +2239,12 @@ Deadband réessaiera lorsque vous choisirez Configurer la manette.</translation>
         <translation>Exporter…</translation>
     </message>
     <message>
-        <location line="+15"/>
+        <location line="+12"/>
         <source>Custom colors</source>
         <translation>Couleurs personnalisées</translation>
     </message>
     <message>
-        <location line="+23"/>
+        <location line="+28"/>
         <source>Use a PNG, JPEG, animated GIF — or a WEBM/MP4 video (played muted on loop) — behind the app. The dim slider keeps cards and text readable over busy media.</source>
         <translation>Utilisez une image PNG, JPEG, GIF animé ou une vidéo WEBM/MP4 en boucle sans son. L’assombrissement garde les cartes et le texte lisibles.</translation>
     </message>
@@ -2273,12 +2282,53 @@ Deadband réessaiera lorsque vous choisirez Configurer la manette.</translation>
         <translation>Mosaïque</translation>
     </message>
     <message>
-        <location line="+13"/>
+        <location filename="../qml/App/PatternPicker.qml" line="+55"/>
+        <source>Patterns</source>
+        <translation>Motifs</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Patterns need graphics acceleration, which isn&apos;t available here.</source>
+        <translation>Les motifs nécessitent l’accélération graphique, qui n’est pas disponible ici.</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>None</source>
+        <translation>Aucun</translation>
+    </message>
+    <message>
+        <location line="+20"/>
+        <source>Color %1</source>
+        <translation>Couleur %1</translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>Shuffle</source>
+        <translation>Mélanger</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Match theme</source>
+        <translation>Assortir au thème</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Reset pattern</source>
+        <translation>Réinitialiser le motif</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Size</source>
+        <translation>Taille</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <location filename="../qml/Main.qml" line="+13"/>
         <source>Dim</source>
         <translation>Assombrir</translation>
     </message>
     <message>
-        <location line="+22"/>
+        <location filename="../qml/Main.qml" line="+22"/>
         <source>Controller picture</source>
         <translation>Image de la manette</translation>
     </message>
@@ -2318,19 +2368,49 @@ Deadband réessaiera lorsque vous choisirez Configurer la manette.</translation>
         <translation>Aucun appareil connecté.</translation>
     </message>
     <message>
-        <location line="+27"/>
+        <location line="+31"/>
         <source>port </source>
         <translation>port </translation>
     </message>
     <message>
-        <location line="+10"/>
+        <location line="+12"/>
         <source>name…</source>
         <translation>nom…</translation>
     </message>
     <message>
-        <location line="+14"/>
+        <location line="+13"/>
+        <source>Firmware 2.55…</source>
+        <translation>Firmware 2.55…</translation>
+    </message>
+    <message>
+        <location line="+20"/>
+        <source>The xpad hand-off for this G7 Pro is installed: xpad is kept off it, a helper sends it to its game mode when it connects, and Deadband does the same when it lets go. To undo it, run this, then replug the controller:</source>
+        <translation>Le relais xpad de ce G7 Pro est installé : xpad est tenu à l&apos;écart, un utilitaire le passe en mode jeu à la connexion et Deadband fait de même quand il le libère. Pour l&apos;annuler, exécutez ceci puis rebranchez la manette :</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>On firmware 2.55, the kernel&apos;s xpad driver takes this G7 Pro out of its configuration mode as soon as it connects, so Deadband can&apos;t open it. This keeps xpad off this controller only (3537:109b and 109c) and installs a small helper that sends it to its game mode instead, unless Deadband is configuring it. Other controllers keep xpad. Deadband won&apos;t run anything itself; to install it, run this:</source>
+        <translation>Avec le firmware 2.55, le pilote xpad du noyau fait sortir ce G7 Pro de son mode configuration dès sa connexion, et Deadband ne peut pas l&apos;ouvrir. Ceci tient xpad à l&apos;écart de cette seule manette (3537:109b et 109c) et installe un petit utilitaire qui la passe en mode jeu à sa place, sauf si Deadband la configure. Les autres manettes gardent xpad. Deadband n&apos;exécute rien lui-même ; pour l&apos;installer, exécutez ceci :</translation>
+    </message>
+    <message>
+        <location line="+12"/>
+        <source>On NixOS /etc/udev/rules.d is generated: add the two rules through services.udev.packages instead (with the helper&apos;s path changed to a store path).</source>
+        <translation>Sous NixOS, /etc/udev/rules.d est généré : ajoutez plutôt les deux règles via services.udev.packages (avec un chemin du store pour l&apos;utilitaire).</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Copy commands</source>
+        <translation>Copier les commandes</translation>
+    </message>
+    <message>
+        <location line="+9"/>
         <source>Backup &amp; Restore</source>
         <translation>Sauvegarde et restauration</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Mouse backup (G502 X)</source>
+        <translation>Sauvegarde de la souris (G502 X)</translation>
     </message>
     <message>
         <location line="+7"/>
@@ -2566,6 +2646,102 @@ Deadband réessaiera lorsque vous choisirez Configurer la manette.</translation>
         <location line="+1"/>
         <source>Quit</source>
         <translation>Quitter</translation>
+    </message>
+    <message>
+        <location filename="../qml/App/KeyGrid.qml" line="+64"/>
+        <source>chord onto the next key</source>
+        <translation>se combine à la touche suivante</translation>
+    </message>
+    <message>
+        <location line="+45"/>
+        <source>More keys (F13–F24, numpad)</source>
+        <translation>Plus de touches (F13–F24, pavé numérique)</translation>
+    </message>
+    <message>
+        <location filename="../qml/App/MouseBackupPanel.qml" line="-39"/>
+        <source>Save all five mouse profiles and every macro to one file, or put a saved file back. Restoring replaces everything on the mouse; its current setup is saved first.</source>
+        <translation>Enregistrez les cinq profils de la souris et toutes les macros dans un fichier, ou rechargez un fichier enregistré. La restauration remplace tout le contenu de la souris ; sa configuration actuelle est d’abord sauvegardée.</translation>
+    </message>
+    <message>
+        <location line="+29"/>
+        <source>Save mouse backup</source>
+        <translation>Enregistrer la sauvegarde de la souris</translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>Restore mouse backup</source>
+        <translation>Restaurer la sauvegarde de la souris</translation>
+    </message>
+    <message>
+        <location filename="../qml/App/Patterns.qml" line="+15"/>
+        <source>Tie-dye</source>
+        <translation>Tie-dye</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Shattered camo</source>
+        <translation>Camo éclaté</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Woodland camo</source>
+        <translation>Camo forêt</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Digital camo</source>
+        <translation>Camo numérique</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Topographic</source>
+        <translation>Topographique</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Liquid marble</source>
+        <translation>Marbre liquide</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Aurora</source>
+        <translation>Aurore</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Low poly</source>
+        <translation>Low poly</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Honeycomb</source>
+        <translation>Nid d’abeille</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Paint splatter</source>
+        <translation>Éclaboussures</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Synthwave</source>
+        <translation>Synthwave</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Damascus steel</source>
+        <translation>Acier de Damas</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Retro waves</source>
+        <translation>Vagues rétro</translation>
+    </message>
+    <message>
+        <location filename="../qml/App/ControllerPicker.qml" line="+144"/>
+        <location filename="../qml/Main.qml" line="-114"/>
+        <source>not supported yet</source>
+        <translation>pas encore pris en charge</translation>
     </message>
 </context>
 </TS>

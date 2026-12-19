@@ -13,7 +13,7 @@
     <name>UI</name>
     <message>
         <location filename="../qml/App/AxisConfigPage.qml" line="+13"/>
-        <location filename="../qml/Main.qml" line="+843"/>
+        <location filename="../qml/Main.qml" line="+854"/>
         <source>Left Stick</source>
         <translation>左摇杆</translation>
     </message>
@@ -149,11 +149,13 @@
     </message>
     <message>
         <location line="+7"/>
+        <location filename="../qml/App/MouseBackupPanel.qml" line="+27"/>
         <source>Back up to file…</source>
         <translation>备份到文件…</translation>
     </message>
     <message>
-        <location line="+10"/>
+        <location line="+8"/>
+        <location filename="../qml/App/MouseBackupPanel.qml" line="+7"/>
         <source>Restore from file…</source>
         <translation>从文件恢复…</translation>
     </message>
@@ -178,15 +180,17 @@
         <translation> 个区块</translation>
     </message>
     <message>
-        <location line="+14"/>
+        <location line="+13"/>
         <source>Save controller backup</source>
         <translation>保存手柄备份</translation>
     </message>
     <message>
         <location line="+1"/>
         <location line="+9"/>
-        <location filename="../qml/Main.qml" line="-575"/>
-        <location line="+13"/>
+        <location filename="../qml/App/MouseBackupPanel.qml" line="+17"/>
+        <location line="+9"/>
+        <location filename="../qml/Main.qml" line="-577"/>
+        <location line="+14"/>
         <source>JSON files (*.json)</source>
         <translation>JSON 文件 (*.json)</translation>
     </message>
@@ -452,7 +456,7 @@ Use Configure controller above to edit or refresh settings.</source>
     <message>
         <location line="+9"/>
         <location filename="../qml/App/Lights8kPage.qml" line="+121"/>
-        <location line="+185"/>
+        <location line="+193"/>
         <location filename="../qml/App/LightsPage.qml" line="+203"/>
         <source>Brightness</source>
         <translation>亮度</translation>
@@ -468,7 +472,7 @@ Use Configure controller above to edit or refresh settings.</source>
         <translation>%1 分钟</translation>
     </message>
     <message>
-        <location filename="../qml/App/Lights8kPage.qml" line="-207"/>
+        <location filename="../qml/App/Lights8kPage.qml" line="-215"/>
         <source>Controller Light</source>
         <translation>手柄灯光</translation>
     </message>
@@ -483,7 +487,7 @@ Use Configure controller above to edit or refresh settings.</source>
         <translation>Home 指示灯</translation>
     </message>
     <message>
-        <location line="+89"/>
+        <location line="+97"/>
         <source>Quadrant </source>
         <translation>象限 </translation>
     </message>
@@ -499,7 +503,7 @@ Use Configure controller above to edit or refresh settings.</source>
     </message>
     <message>
         <location line="+17"/>
-        <location filename="../qml/App/LightsPage.qml" line="+220"/>
+        <location filename="../qml/App/LightsPage.qml" line="+230"/>
         <source>Restore default lighting</source>
         <translation>恢复默认灯光</translation>
     </message>
@@ -511,7 +515,7 @@ Use Configure controller above to edit or refresh settings.</source>
     </message>
     <message>
         <location line="+14"/>
-        <location filename="../qml/App/LightsPage.qml" line="-194"/>
+        <location filename="../qml/App/LightsPage.qml" line="-204"/>
         <source>Power</source>
         <translation>电源</translation>
     </message>
@@ -549,7 +553,7 @@ Use Configure controller above to edit or refresh settings.</source>
     </message>
     <message>
         <location line="+20"/>
-        <location filename="../qml/Main.qml" line="+884"/>
+        <location filename="../qml/Main.qml" line="+885"/>
         <source>Presets</source>
         <translation>预设</translation>
     </message>
@@ -589,7 +593,7 @@ Use Configure controller above to edit or refresh settings.</source>
         <translation>拿起唤醒</translation>
     </message>
     <message>
-        <location line="+93"/>
+        <location line="+103"/>
         <source>Home and Profile lights the wrong way round on your controller?</source>
         <translation>手柄的 Home 灯与配置文件灯对调了吗？</translation>
     </message>
@@ -622,6 +626,11 @@ Use Configure controller above to edit or refresh settings.</source>
         <location line="+1"/>
         <source>Play</source>
         <translation>播放</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Pause</source>
+        <translation>暂停</translation>
     </message>
     <message>
         <location filename="../qml/App/MacroPage.qml" line="+148"/>
@@ -1017,7 +1026,7 @@ Use Configure controller above to edit or refresh settings.</source>
         <translation>“激活”是鼠标启动时的 DPI。“按键”选项卡的 DPI 增加／减少／循环按键会切换上方档位，请设置不同数值。“狙击”按键仅在按住时使用狙击 DPI。</translation>
     </message>
     <message>
-        <location filename="../qml/App/MouseKeyPicker.qml" line="+76"/>
+        <location filename="../qml/App/MouseKeyPicker.qml" line="+46"/>
         <source>Assign a key</source>
         <translation>分配按键</translation>
     </message>
@@ -1272,7 +1281,7 @@ Use Configure controller above to edit or refresh settings.</source>
     <message>
         <location filename="../qml/App/MousePage.qml" line="-60"/>
         <location filename="../qml/App/TargetPicker.qml" line="+85"/>
-        <location filename="../qml/Main.qml" line="-881"/>
+        <location filename="../qml/Main.qml" line="-892"/>
         <source>Buttons</source>
         <translation>按键</translation>
     </message>
@@ -1400,7 +1409,7 @@ Use Configure controller above to edit or refresh settings.</source>
     </message>
     <message>
         <location line="+8"/>
-        <location filename="../qml/Main.qml" line="+368"/>
+        <location filename="../qml/Main.qml" line="+379"/>
         <location line="+513"/>
         <source>Configure controller</source>
         <translation>配置手柄</translation>
@@ -1615,7 +1624,7 @@ Use Configure controller above to edit or refresh settings.</source>
     </message>
     <message>
         <location line="+1"/>
-        <location filename="../qml/Main.qml" line="+636"/>
+        <location filename="../qml/Main.qml" line="+633"/>
         <source>Background</source>
         <translation>背景</translation>
     </message>
@@ -1768,7 +1777,7 @@ Use Configure controller above to edit or refresh settings.</source>
         <translation>测试中…</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="-1165"/>
+        <location filename="../qml/Main.qml" line="-1173"/>
         <source>this profile</source>
         <translation>此配置文件</translation>
     </message>
@@ -1794,12 +1803,12 @@ Use Configure controller above to edit or refresh settings.</source>
     </message>
     <message>
         <location line="+1"/>
-        <location line="+842"/>
+        <location line="+853"/>
         <source>Motion</source>
         <translation>体感</translation>
     </message>
     <message>
-        <location line="-841"/>
+        <location line="-852"/>
         <source>Device</source>
         <translation>设备</translation>
     </message>
@@ -1810,17 +1819,17 @@ Use Configure controller above to edit or refresh settings.</source>
     </message>
     <message>
         <location line="+1"/>
-        <location line="+815"/>
+        <location line="+826"/>
         <source>Macros</source>
         <translation>宏</translation>
     </message>
     <message>
-        <location line="-813"/>
+        <location line="-824"/>
         <source>DPI</source>
         <translation>DPI</translation>
     </message>
     <message>
-        <location line="+133"/>
+        <location line="+143"/>
         <source>Theme imported</source>
         <translation>主题已导入</translation>
     </message>
@@ -1831,7 +1840,7 @@ Use Configure controller above to edit or refresh settings.</source>
         <translation>无法导入主题：</translation>
     </message>
     <message>
-        <location line="-53"/>
+        <location line="-52"/>
         <source>Choose a background image or video</source>
         <translation>选择背景图片或视频</translation>
     </message>
@@ -1867,7 +1876,7 @@ Use Configure controller above to edit or refresh settings.</source>
         <translation>图片 (*.png *.jpg *.jpeg *.webp *.svg)</translation>
     </message>
     <message>
-        <location line="+6"/>
+        <location line="+5"/>
         <source>Save the %1 template</source>
         <translation>保存 %1 模板</translation>
     </message>
@@ -1887,12 +1896,12 @@ Use Configure controller above to edit or refresh settings.</source>
         <translation>无法在此保存模板</translation>
     </message>
     <message>
-        <location line="+7"/>
+        <location line="+6"/>
         <source>Export theme</source>
         <translation>导出主题</translation>
     </message>
     <message>
-        <location line="+6"/>
+        <location line="+7"/>
         <source>Could not export theme: </source>
         <translation>无法导出主题：</translation>
     </message>
@@ -1907,7 +1916,7 @@ Use Configure controller above to edit or refresh settings.</source>
         <translation>导入主题</translation>
     </message>
     <message>
-        <location line="+169"/>
+        <location line="+170"/>
         <source>Release to games</source>
         <translation>交给游戏使用</translation>
     </message>
@@ -2230,12 +2239,12 @@ Deadband will retry when you choose Configure controller.</source>
         <translation>导出…</translation>
     </message>
     <message>
-        <location line="+15"/>
+        <location line="+12"/>
         <source>Custom colors</source>
         <translation>自定义颜色</translation>
     </message>
     <message>
-        <location line="+23"/>
+        <location line="+28"/>
         <source>Use a PNG, JPEG, animated GIF — or a WEBM/MP4 video (played muted on loop) — behind the app. The dim slider keeps cards and text readable over busy media.</source>
         <translation>使用 PNG、JPEG、动态 GIF 或 WEBM/MP4 视频（静音循环播放）作为背景。调暗滑块可保持卡片与文字清晰。</translation>
     </message>
@@ -2273,12 +2282,53 @@ Deadband will retry when you choose Configure controller.</source>
         <translation>平铺</translation>
     </message>
     <message>
-        <location line="+13"/>
+        <location filename="../qml/App/PatternPicker.qml" line="+55"/>
+        <source>Patterns</source>
+        <translation>图案</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Patterns need graphics acceleration, which isn&apos;t available here.</source>
+        <translation>图案需要图形加速，但此处不可用。</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>None</source>
+        <translation>无</translation>
+    </message>
+    <message>
+        <location line="+20"/>
+        <source>Color %1</source>
+        <translation>颜色 %1</translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>Shuffle</source>
+        <translation>随机</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Match theme</source>
+        <translation>匹配主题</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Reset pattern</source>
+        <translation>重置图案</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Size</source>
+        <translation>大小</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <location filename="../qml/Main.qml" line="+13"/>
         <source>Dim</source>
         <translation>调暗</translation>
     </message>
     <message>
-        <location line="+22"/>
+        <location filename="../qml/Main.qml" line="+22"/>
         <source>Controller picture</source>
         <translation>手柄图片</translation>
     </message>
@@ -2318,19 +2368,49 @@ Deadband will retry when you choose Configure controller.</source>
         <translation>未连接任何设备。</translation>
     </message>
     <message>
-        <location line="+27"/>
+        <location line="+31"/>
         <source>port </source>
         <translation>端口 </translation>
     </message>
     <message>
-        <location line="+10"/>
+        <location line="+12"/>
         <source>name…</source>
         <translation>名称…</translation>
     </message>
     <message>
-        <location line="+14"/>
+        <location line="+13"/>
+        <source>Firmware 2.55…</source>
+        <translation>固件 2.55…</translation>
+    </message>
+    <message>
+        <location line="+20"/>
+        <source>The xpad hand-off for this G7 Pro is installed: xpad is kept off it, a helper sends it to its game mode when it connects, and Deadband does the same when it lets go. To undo it, run this, then replug the controller:</source>
+        <translation>已为此 G7 Pro 安装 xpad 交接：xpad 不会接管它，连接时由辅助程序将其切换到游戏模式，Deadband 释放它时也会这样做。要撤销，请运行以下命令，然后重新插拔手柄：</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>On firmware 2.55, the kernel&apos;s xpad driver takes this G7 Pro out of its configuration mode as soon as it connects, so Deadband can&apos;t open it. This keeps xpad off this controller only (3537:109b and 109c) and installs a small helper that sends it to its game mode instead, unless Deadband is configuring it. Other controllers keep xpad. Deadband won&apos;t run anything itself; to install it, run this:</source>
+        <translation>在固件 2.55 上，内核的 xpad 驱动会在此 G7 Pro 连接后立即使其退出配置模式，导致 Deadband 无法打开它。此操作仅让 xpad 不接管这款手柄（3537:109b 和 109c），并安装一个小型辅助程序代为将其切换到游戏模式（Deadband 正在配置时除外）。其他手柄仍使用 xpad。Deadband 不会自行运行任何命令；要安装，请运行：</translation>
+    </message>
+    <message>
+        <location line="+12"/>
+        <source>On NixOS /etc/udev/rules.d is generated: add the two rules through services.udev.packages instead (with the helper&apos;s path changed to a store path).</source>
+        <translation>在 NixOS 上 /etc/udev/rules.d 是生成的：请改用 services.udev.packages 添加这两条规则（并将辅助程序路径改为 store 路径）。</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Copy commands</source>
+        <translation>复制命令</translation>
+    </message>
+    <message>
+        <location line="+9"/>
         <source>Backup &amp; Restore</source>
         <translation>备份与恢复</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Mouse backup (G502 X)</source>
+        <translation>鼠标备份 (G502 X)</translation>
     </message>
     <message>
         <location line="+7"/>
@@ -2566,6 +2646,102 @@ Deadband will retry when you choose Configure controller.</source>
         <location line="+1"/>
         <source>Quit</source>
         <translation>退出</translation>
+    </message>
+    <message>
+        <location filename="../qml/App/KeyGrid.qml" line="+64"/>
+        <source>chord onto the next key</source>
+        <translation>与下一个按键组合</translation>
+    </message>
+    <message>
+        <location line="+45"/>
+        <source>More keys (F13–F24, numpad)</source>
+        <translation>更多按键（F13–F24、数字小键盘）</translation>
+    </message>
+    <message>
+        <location filename="../qml/App/MouseBackupPanel.qml" line="-39"/>
+        <source>Save all five mouse profiles and every macro to one file, or put a saved file back. Restoring replaces everything on the mouse; its current setup is saved first.</source>
+        <translation>将鼠标的全部五个配置文件和所有宏保存到一个文件，或恢复已保存的文件。恢复会替换鼠标上的所有内容；当前设置会先行保存。</translation>
+    </message>
+    <message>
+        <location line="+29"/>
+        <source>Save mouse backup</source>
+        <translation>保存鼠标备份</translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>Restore mouse backup</source>
+        <translation>恢复鼠标备份</translation>
+    </message>
+    <message>
+        <location filename="../qml/App/Patterns.qml" line="+15"/>
+        <source>Tie-dye</source>
+        <translation>扎染</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Shattered camo</source>
+        <translation>碎片迷彩</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Woodland camo</source>
+        <translation>丛林迷彩</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Digital camo</source>
+        <translation>数码迷彩</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Topographic</source>
+        <translation>等高线</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Liquid marble</source>
+        <translation>液态大理石</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Aurora</source>
+        <translation>极光</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Low poly</source>
+        <translation>低多边形</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Honeycomb</source>
+        <translation>蜂巢</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Paint splatter</source>
+        <translation>泼墨</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Synthwave</source>
+        <translation>合成波</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Damascus steel</source>
+        <translation>大马士革钢</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Retro waves</source>
+        <translation>复古波浪</translation>
+    </message>
+    <message>
+        <location filename="../qml/App/ControllerPicker.qml" line="+144"/>
+        <location filename="../qml/Main.qml" line="-114"/>
+        <source>not supported yet</source>
+        <translation>暂不支持</translation>
     </message>
 </context>
 </TS>

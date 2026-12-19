@@ -1,5 +1,6 @@
 module App
 singleton Theme 1.0 Theme.qml
+singleton Patterns 1.0 Patterns.qml
 Card 1.0 Card.qml
 NavTab 1.0 NavTab.qml
 ProfileBar 1.0 ProfileBar.qml
@@ -44,6 +45,10 @@ AxisConfigPage 1.0 AxisConfigPage.qml
 ButtonsPage 1.0 ButtonsPage.qml
 VibrationPage 1.0 VibrationPage.qml
 BackupPanel 1.0 BackupPanel.qml
+MouseBackupPanel 1.0 MouseBackupPanel.qml
+SaveDialog 1.0 SaveDialog.qml
+PatternBackground 1.0 PatternBackground.qml
+PatternPicker 1.0 PatternPicker.qml
 HelpIcon 1.0 HelpIcon.qml
 DiagnosticsWindow 1.0 DiagnosticsWindow.qml
 AxisSide 1.0 AxisSide.qml
@@ -52,3 +57,4 @@ ButtonTester 1.0 ButtonTester.qml
 ReportTimingTester 1.0 ReportTimingTester.qml
 FastWheel 1.0 FastWheel.qml
 PadAwayOverlay 1.0 PadAwayOverlay.qml
+RowFill 1.0 RowFill.qml

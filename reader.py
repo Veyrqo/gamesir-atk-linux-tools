@@ -27,8 +27,10 @@ import button_capture
 import vendors.gamesir.control as control
 import controller_profile as profiles
 from vendors.gamesir.models.g7pro import protocol as g7pro
+from vendors.gamesir.models.g7pro import handoff as g7handoff
 from vendors.gamesir.models.kaleid import protocol as kaleid
 from vendors.gamesir.models.g7se import protocol as g7se
+from vendors.gamesir import known_ids
 from vendors.gamesir.models.g7se import input as g7se_input
 from vendors.gamesir.models.nova2lite import protocol as nova2lite
 from vendors.gamesir.models.supernova import protocol as supernova
@@ -52,6 +54,7 @@ def release_controller():
     """Best-effort synchronous release used by the GUI shutdown hook."""
     global _active_usb_handle
     state['config_wanted'] = False
+    g7handoff.drop_lock()
     handle = _active_usb_handle
     if handle is not None:
         try:
@@ -152,10 +155,13 @@ def _label(ctrl):
     otherwise shows as a phantom controller); `wired` drives the connection icon."""
     prof = profiles.detect_one(ctrl['pid'], ctrl.get('product'))
     bcd = ctrl.get('bcd') or (device_bcd(ctrl['nodes'][0]) if ctrl['nodes'] else None)
-    name = prof.short if prof else 'Unknown'
+    # A model we can name but not configure (known_ids) is listed by name and
+    # flagged, and never probed: it doesn't speak the protocols the probe uses.
+    known = None if prof else known_ids.model(ctrl['pid'])
+    name = prof.short if prof else (known or 'Unknown')
     if prof is profiles.G7_PRO and g7pro.is_candidate(ctrl['pid'], ctrl.get('product')):
         name += ' (untested edition)'
-    live = _probe_live(ctrl, prof)
+    live = True if known else _probe_live(ctrl, prof)
     return {'id': ctrl['id'], 'name': name,
             'port': ctrl['port'], 'pid': ctrl['pid'],
             'live': live,
@@ -163,6 +169,7 @@ def _label(ctrl):
             # (0x0575) while the pad keeps streaming status, but config reads
             # go unanswered until it leaves the dock
             'docked': live and prof is profiles.G7_8K and ctrl['pid'] == 0x0575,
+            'supported': not known,
             'wired': _is_wired(prof, ctrl['pid'], bcd)}
 
 
@@ -352,6 +359,9 @@ def read_controller():
     last_id = None      # id of the unit we last drove; used to blank the profile
                         # only when the driven UNIT changes (not on every reconnect)
     while True:
+        # the opt-in G7 xpad hand-off's helper leaves the pad alone while this
+        # says Deadband wants to configure it (#88); a no-op unless installed
+        g7handoff.sync_lock(bool(state.get('config_wanted', True)) and not state.get('demo'))
         # Demo mode: the bridge owns `state` (a synthetic controller) and there's
         # no hardware to read, so idle here instead of scanning/blanking it, and
         # answer the bridge's queued register reads with defaults.
@@ -582,6 +592,22 @@ def read_controller():
                 f'Super Nova ({kind}) — config isn\'t supported yet; input works. '
                 f'An issue with `lsusb -v -d {supernova.VID:04x}:{sel["pid"]:04x}` '
                 'output would help get it added.')
+            state['config_phase'] = ''           # no claim session on this pad
+            read_session_evdev(sel['id'], force_wrong_mode=True)
+            state['connected'] = False
+            time.sleep(0.3)
+            continue
+
+        # A model Deadband can name but not configure (known_ids): input only.
+        # Nothing is opened for configuration and no command is sent, because
+        # its protocol and layout haven't been confirmed by an owner.
+        if prof is None and known_ids.model(sel['pid']):
+            state['connected'] = True
+            state['mode_ok'] = False
+            state['config_status'] = (
+                f'{known_ids.model(sel["pid"])} — Deadband can\'t configure this model '
+                'yet; input works. An issue with the output of `deadband --doctor` '
+                'would help get it added.')
             state['config_phase'] = ''           # no claim session on this pad
             read_session_evdev(sel['id'], force_wrong_mode=True)
             state['connected'] = False
@@ -1054,6 +1080,10 @@ G7_STATUS_NO_PAD = ("The dongle is connected, but the controller isn't answering
                     'Turn the controller on.')
 
 
+G7_STATUS_REJECTING = ('The controller rejected a setting and stopped answering. '
+                       'Unplug and replug it, then Save again.')
+
+
 def _iface0_is_vendor(sysfs):
     """Is the USB device's interface 0 vendor class (0xff), as on every G7 Pro
     configuration identity? Unknown (no sysfs, e.g. macOS) counts as yes, so
@@ -1111,7 +1141,9 @@ def read_session_g7usb(ctrl):
                               G7_STATUS_CLAIMED)
     state['config_phase'] = 'claimed'
     state['g7_pad_absent'] = False
+    state['g7_rejecting'] = False
     on_dongle = g7pro.connection_kind(ctrl['pid']) is False
+    handoff_on = getattr(handle, 'before_close', None) is not None
     state['access'] = 'ok'
     state['edit_profile'] = state.get('edit_profile') or state.get('profile') or 1
     gen = control.generation()
@@ -1122,6 +1154,7 @@ def read_session_g7usb(ctrl):
     standard_frames = 0
     telemetry_error = False
     session_error = False
+    restart = False
     last_input = session_started
     try:
         for _ in range(3):
@@ -1129,6 +1162,12 @@ def read_session_g7usb(ctrl):
             time.sleep(0.05)
         while state.get('config_wanted', True):
             if state.get('demo'):
+                break
+            if state.pop('g7_restart', False):
+                # Save asked for a new session: after a keyboard bind, firmware
+                # 2.55 refuses everything until this one is closed and a new
+                # one opened about 1.5 s later (#88).
+                restart = True
                 break
             now = time.time()
             control.pump_reads()
@@ -1141,6 +1180,7 @@ def read_session_g7usb(ctrl):
                 last_info = now
             if now - last_scan >= 1.0:
                 last_scan = now
+                g7handoff.sync_lock(bool(state.get('config_wanted', True)))
                 ids = [c['id'] for c in _rescan()]
                 if ctrl['id'] not in ids or state.get('selected') not in (None, ctrl['id']):
                     break
@@ -1203,25 +1243,62 @@ def read_session_g7usb(ctrl):
                     fw = g7pro.firmware_from_payload(report[5:])
                     if fw:
                         state['firmware'] = fw
+                elif report[4] == 0x06 and report[5] != 0:
+                    # `3c 06 <nonzero>` is the pad refusing a request (#88). On
+                    # firmware 2.55, after one refused write it answers EVERY
+                    # request this way until it is replugged, and the read pump
+                    # used to resend the same reads forever (4/s). Drop the
+                    # queue once and say how to recover.
+                    # (expected right after a keyboard bind on firmware 2.55,
+                    # while Save reopens the session: not an error then)
+                    if not state.get('g7_rejecting') and not state.get('g7_kb_writing'):
+                        state['g7_rejecting'] = True
+                        control.drop_pending_reads()
+                        state['config_status'] = G7_STATUS_REJECTING
+                        state['config_phase'] = 'claimed'    # still claimed
+                elif report[4] == 0x06 and state.get('g7_rejecting'):
+                    # an accepted request (`3c 06 00`): it is answering again
+                    state['g7_rejecting'] = False
+                    state['config_status'] = G7_STATUS_CLAIMED
+                    state['config_phase'] = 'claimed'
     except Exception as exc:
         session_error = True
-        state['config_wanted'] = False
+        if not (handoff_on and getattr(exc, 'errno', None) == errno.ENODEV):
+            state['config_wanted'] = False
+        # With the xpad hand-off, ENODEV is the pad re-enumerating (turned off
+        # and on, unplugged): keep wanting configuration so its next
+        # configuration identity is claimed rather than sent to games by the
+        # helper.
         state['config_status'] = 'USB session ended: ' + str(exc)
         state['config_phase'] = 'failed'
     finally:
         control.clear_device()
+        if state.get('config_wanted', True):
+            # not letting go (the unit vanished or another was picked, or it is
+            # coming back): don't send it to games under ourselves
+            handle.before_close = None
         try:
             handle.close()
         except Exception:
             pass
         if _active_usb_handle is handle:
             _active_usb_handle = None
-        state['driving'] = None
+        if not restart:              # the same unit reopening keeps the editor's caches
+            state['driving'] = None
         state['config_claimed'] = False
         state['g7_pad_absent'] = False
+        state['g7_rejecting'] = False
         state.update(gyro=None, accel=None, imu_time=0.0)
-        if not state.get('config_wanted') and not telemetry_error and not session_error:
-            state['config_status'] = 'Released to games'
+        if restart:
+            state['config_status'] = 'Reopening the configuration session…'
+            state['config_phase'] = 'claiming'
+            time.sleep(1.6)
+        elif not state.get('config_wanted') and not telemetry_error and not session_error:
+            g7handoff.drop_lock()
+            # through the dongle the start-up only takes as the pad connects
+            state['config_status'] = ('Released to games. Turn the controller off and on '
+                                      'to play with it.' if handoff_on and on_dongle
+                                      else 'Released to games')
             state['config_phase'] = 'released'
 
 

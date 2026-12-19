@@ -127,8 +127,17 @@ demand; the cleaner permanent fix is a KDE setting. Both are in
 ### Appearance
 
 **Settings → Appearance** holds the look of the app: a theme preset or your own
-colours (which you can export and import as a file), a background image or video,
-and a **controller picture**.
+colours (which you can export and import as a file), a background pattern, image or
+video, and a **controller picture**.
+
+**Patterns** are drawn by Deadband itself, so you can recolour them. Pick one, then
+change its four colours with the same colour pickers the theme uses, or press
+**Match theme** to take them from your theme. **Shuffle** gives you another
+variation of the same pattern, **Size** zooms it and **Dim** darkens it so the
+pages stay easy to read. Every pattern remembers its own changes until you press
+**Reset pattern**. An exported theme includes the pattern you're using. Choosing
+an image or video replaces the pattern; **None** brings the image back. Patterns
+need graphics acceleration, and Deadband tells you if it isn't available.
 
 The controller picture swaps the drawn controller for an image of your own, say
 your controller's actual design. Deadband stretches it over the controller's
@@ -199,6 +208,19 @@ the mouse. **↺ Reset profile** restores it to the copy the mouse shipped with,
 in the mouse's own ROM. That's a real factory restore rather than defaults invented
 by the app. It's around a hundred reads and writes, so it takes a few seconds with
 the controls disabled while it runs.
+
+### Back up the whole mouse
+
+**⚙ Settings → Mouse backup (G502 X)** saves everything to one JSON file you
+choose: all five profiles with their names, buttons on both layers, DPI stages and
+polling rate, every macro, the Toggle macros Deadband plays, and which profile is
+active. Edits you haven't applied yet aren't part of it.
+
+**Restore from file…** makes the mouse match that file, replacing what's on it.
+The file is checked first, and one that's damaged, edited or from a mouse with a
+different memory layout is refused before anything is written. The mouse's current
+setup is saved to the `mouse-backups` folder, every write is read back, and if one
+fails the previous settings are put back.
 
 ### Buttons
 
@@ -357,7 +379,7 @@ sudo udev-hid-bpf install /usr/share/deadband/hid-bpf/0010-GameSir__Cyclone-2.bp
 
 From a git clone, the file is in `packaging/hid-bpf/` instead. With the AppImage,
 download `0010-GameSir__Cyclone-2.bpf.o` from the
-[release page](https://github.com/broroeror/gamesir-linux-tools/releases/latest)
+[release page](https://github.com/broroeror/deadband/releases/latest)
 and point the install command at it. Unplug the
 controller and plug it back in, and the keys work from then on, including after a
 reboot. Bind them from the **Numpad** tab of the key picker. Only the description
@@ -418,8 +440,8 @@ it's worst with zero deadzone or a stick that never settles.
   rate** menu, then Save. Higher rates are fine for native games.
 - There's no Proton setting that avoids it today: turning off Wine's SDL input
   makes the game lose the controller instead.
-- It's reported to Proton as
-  [ValveSoftware/Proton#10482](https://github.com/ValveSoftware/Proton/issues/10482);
+- Proton tracks it in
+  [ValveSoftware/Proton#4571](https://github.com/ValveSoftware/Proton/issues/4571);
   follow it there for a fix.
 
 ### Backups ended up in /root

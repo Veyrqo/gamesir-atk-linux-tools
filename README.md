@@ -1,10 +1,10 @@
 <p align="center">
-  <img src="docs/screenshots/banner.png" width="900" alt="Deadband — controllers and mice, configured on Linux">
+  <img src="docs/screenshots/header.png" width="900" alt="Deadband — controllers and mice, configured on Linux">
 </p>
 
 # Deadband + ATK Axe Pro (fork)
 
-> This is a fork of **[Deadband](https://github.com/broroeror/gamesir-linux-tools)**
+> This is a fork of **[Deadband](https://github.com/broroeror/deadband)**
 > by broroeror. It adds the **ATK Axe Pro** controller and a few fixes for the
 > **GameSir G7 Pro 8K PC (Aimlabs Edition)**. Upstream Deadband is merged in up
 > to commit `c0277a5` (2026-12-12), and its README follows below the line.
@@ -74,7 +74,7 @@ recognise the packet format.
 
 - **Charging indicator** — also read from byte 30 of the status report
   (bit 4), because byte 35 never changes on the 8K. Reported upstream in
-  [#89](https://github.com/broroeror/gamesir-linux-tools/issues/89) and fixed
+  [#89](https://github.com/broroeror/deadband/issues/89) and fixed
   there too; the fork now uses upstream's version of the fix.
 - **Lighting per profile** — the pad keeps a separate lighting record for each
   of its four profiles and shows the active profile's. Deadband wrote only
@@ -125,7 +125,7 @@ the GameSir devices; it does not know the ATK receiver yet.
 ## Credits and license
 
 Deadband and all of its GameSir and Logitech support are the work of
-[broroeror](https://github.com/broroeror/gamesir-linux-tools). This fork keeps
+[broroeror](https://github.com/broroeror/deadband). This fork keeps
 the MIT license. It is not affiliated with GameSir or ATK.
 
 ---
@@ -185,19 +185,21 @@ The configurable models offer:
   in one verified write.
 - **Mouse profiles** — all five onboard profiles: pick which one you're editing,
   name them, switch which one the mouse runs, and restore any of them to the
-  mouse's own factory copy.
+  mouse's own factory copy. **Back up** the whole mouse to one file and restore it.
 - **Demo mode** — preview one of each supported controller in software, no
   hardware connected.
 - **Languages** — English plus Traditional and Simplified Chinese, Vietnamese,
-  Russian, Spanish, Brazilian Portuguese, German, French and Japanese.
-  Choose **Settings → Language**; see [translation contributions](translations/README.md).
+  Russian, Ukrainian, Spanish, Brazilian Portuguese, German, French and
+  Japanese. Choose **Settings → Language**; see
+  [translation contributions](translations/README.md).
 - **Diagnostics** — a built-in doctor that pinpoints permission, udev, and
   hidapi-backend problems, and shows each controller's USB link speed and
   vendor channel, with a copy-paste report for bug reports (see
   [Something not working?](#something-not-working)).
 
 Every page wears your palette — six built-in theme presets (and full custom
-colors). The gallery below rotates through five pages, each in a different
+colors), over 13 background patterns you can recolor or an image of your own. The
+gallery below rotates through five pages, each in a different
 theme; click it (or the caption link) to step through them one at a time:
 
 <p align="center">
@@ -208,13 +210,13 @@ theme; click it (or the caption link) to step through them one at a time:
   <em><a href="docs/screenshots/README.md">Browse the screenshot tour ▶</a></em>
 </p>
 
-**Version:** `0.9.0-dev` — Deadband: multi-device (Cyclone 2 + G7 Pro + G7 SE +
+**Version:** `0.10.0-dev` — Deadband: multi-device (Cyclone 2 + G7 Pro + G7 SE +
 G7 Pro 8K PC + Tarantula Pro 8K + Nova 2 Lite + Super Nova + Kaleid controllers, G502 X mouse), the full Qt/QML app (lighting + keyframe editor,
 config editor, remaps, macros, backup/restore), built-in diagnostics,
 one-command install, an [AUR package](https://aur.archlinux.org/packages/deadband-git),
 and a [community NixOS flake](https://codeberg.org/Epaphroditus/gamesir-linux-tools-nix).
 Tracks `main` (the AUR `-git` package builds from the latest commit); last tagged
-snapshot is `v0.8.0`.
+snapshot is `v0.9.0`.
 **Going deeper?** The **[Manual](MANUAL.md)** is the user guide — how to use each
 feature, troubleshooting & recovery, and an FAQ. **[RESEARCH.md](docs/RESEARCH.md)** is the
 developer side — protocol, architecture, the diagnostic tools, and per-controller
@@ -251,8 +253,8 @@ can't positively identify. Fork it and customize it however you like.
 > poll rate. Lighting isn't supported yet. If it shows up as `3537:103c` instead, it
 > has auto-detected a different platform; GameSir's manual switches it to PC mode
 > with **Home + X held for 2 seconds**. Newer units, the green MenaRD edition among
-> them, use `3537:10ff` in PC mode. They answer exactly like `103d` and are
-> recognised from owners' reports, so tell us how it goes on #73.
+> them, use `3537:10ff` in PC mode. They answer exactly like `103d`, and
+> several owners have confirmed they work (#73).
 >
 > **G7 Pro** support was contributed by [@brcly](https://github.com/brcly) and
 > verified on their hardware rather than mine. It covers the **Shadow Ember**
@@ -340,7 +342,7 @@ can't positively identify. Fork it and customize it however you like.
 > the T4 Kaleid's ID in the Linux kernel's `xpad` driver, so the kernel names the
 > pad "GameSir T4 Kaleid" and talks to it with the wrong protocol, and games get
 > no input from it in that mode
-> ([#14](https://github.com/broroeror/gamesir-linux-tools/issues/14)). Nothing
+> ([#14](https://github.com/broroeror/deadband/issues/14)). Nothing
 > about the pad itself has changed. On the **cable** (`3537:1003`) it should
 > work normally, since the kernel only mislabels `1004`. Deadband only treats `1004` as a G7 Pro when the device names itself
 > one, so a real T4 Kaleid is never touched.
@@ -404,7 +406,7 @@ instead, point the flake's `upstream-src` input at its tag (thanks to
 ```nix
 inputs = {
   gamesir-upstream = {
-    url = "github:broroeror/gamesir-linux-tools/v0.7.0";   # the release you want
+    url = "github:broroeror/deadband/v0.7.0";   # the release you want
     flake = false;
   };
   gamesir-linux-tools = {
@@ -442,8 +444,8 @@ inputs = {
 2. Clone and install:
 
    ```sh
-   git clone https://github.com/broroeror/gamesir-linux-tools.git
-   cd gamesir-linux-tools
+   git clone https://github.com/broroeror/deadband.git
+   cd deadband
    ./install.sh
    ```
 
@@ -461,8 +463,8 @@ With [uv](https://docs.astral.sh/uv/) installed (plus your distro's
 `libusb-1.0` runtime), run it straight from a checkout:
 
 ```sh
-git clone https://github.com/broroeror/gamesir-linux-tools.git
-cd gamesir-linux-tools
+git clone https://github.com/broroeror/deadband.git
+cd deadband
 uv run deadband.py            # first run creates .venv from uv.lock
 ```
 

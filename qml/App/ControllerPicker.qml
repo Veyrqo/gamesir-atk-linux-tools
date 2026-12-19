@@ -136,8 +136,10 @@ Item {
                         }
                         Text {
                             anchors.verticalCenter: parent.verticalCenter
-                            visible: !modelData.live || !!modelData.docked
-                            text: "— " + modelData.status
+                            visible: !modelData.live || !!modelData.docked || modelData.supported === false
+                            text: "— " + (modelData.supported === false
+                                          ? qsTranslate("UI", "not supported yet")
+                                          : modelData.status)
                             color: parent.parent.sel ? Theme.textOnAccent : Theme.warn
                             opacity: parent.parent.sel ? 0.9 : 1
                             font.family: Theme.fontFamily; font.pixelSize: Theme.fontS
