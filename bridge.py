@@ -1224,6 +1224,12 @@ class GamesirBridge(QObject):
         return int(state['profile']) if state.get('profile') else 0
 
     @Property(bool, notify=controllerChanged)
+    def profileResetIncludesLighting(self):
+        """Resetting a profile also restores the lighting, which on these models
+        is one record shared by every profile (the captured factory image)."""
+        return profiles.is_recognized() and self._prof.factory_reset
+
+    @Property(bool, notify=controllerChanged)
     def profileResetSupported(self):
         """Any recognized, vendor-writable model can reset its profile: the ones
         with a captured factory image (Cyclone) restore the exact out-of-box bytes;
@@ -3754,14 +3760,76 @@ class GamesirBridge(QObject):
         prof = self._prof
         style = prof.write_style            # capture: pin framing + session, so a
         gen = control.generation()          # mid-reset switch can't misroute writes
+        n = state['profile']
+        self._set_apply_status('Resetting profile %d…' % n)
         def run():
+            # Report the outcome: this used to say nothing either way, so a reset
+            # that stopped partway (a refused write) looked like a button that
+            # does nothing.
             if prof.factory_reset:
-                factory.restore_default_profile(bank, write_style=style, gen=gen)
+                done = factory.restore_default_profile(bank, write_style=style, gen=gen)
+                blocks = ([(bank, a, d) for a, d in factory.DEFAULT_PROFILE]
+                          + [(0x20, a, d) for a, d in factory.DEFAULT_LIGHTING])
             else:
-                self._write_generic_defaults(bank, style, gen)
-            self._loaded_profile = None     # force config re-read after writes land
-            self._loaded_led_slot = None    # and lighting re-read
+                done = self._write_generic_defaults(bank, style, gen)
+                blocks = []
+            def reread():
+                self._loaded_profile = None     # force config re-read after writes land
+                self._loaded_led_slot = None    # and lighting re-read
+            if not done:
+                reread()
+                self._set_apply_status(
+                    '⚠ Profile %d was only partly reset: the controller stopped taking '
+                    'writes (asleep, docked or switched?). Wake it and reset again.' % n)
+                return
+            # The pad sometimes drops one piece of a multi-piece write (the
+            # Cyclone 2 dropped part of the lighting record on our unit); the
+            # restore path re-sends what didn't land, so this does too.
+            bad = self._readback_mismatches(blocks, gen, prof.read_chunk) if blocks else []
+            for _again in range(2):
+                if not bad:
+                    break
+                for b_, a_, d_ in bad:
+                    control.write_reg(b_, a_, d_, write_style=style, gen=gen)
+                bad = self._readback_mismatches(bad, gen, prof.read_chunk)
+            # only now: the page's own re-read shares these addresses (shorter
+            # reads of single fields), and would overwrite the check's replies
+            reread()
+            if bad:
+                self._set_apply_status(
+                    '⚠ Profile %d was reset, but %d part(s) read back differently. '
+                    'Reset it again.' % (n, len(bad)))
+            elif prof.factory_reset:
+                self._set_apply_status('✓ Profile %d reset to factory defaults, and the '
+                                       'lighting (shared by every profile) too' % n)
+            else:
+                self._set_apply_status('✓ Profile %d reset to defaults' % n)
         threading.Thread(target=run, daemon=True).start()
+
+    def _readback_mismatches(self, blocks, gen, chunk):
+        """Read (bank, addr, bytes) blocks back in reply-sized pieces; return the
+        pieces, as (bank, addr, bytes), that differ or don't answer in time."""
+        pieces = []
+        for bank, addr, data in blocks:
+            for i in range(0, len(data), chunk):
+                pieces.append((bank, addr + i, list(data[i:i + chunk])))
+        control.request_regs([(b, a, len(d)) for b, a, d in pieces])
+        deadline = time.time() + 3.0 + 0.4 * len(pieces)   # returns as soon as all answer
+        while time.time() < deadline and gen == control.generation():
+            if all(control.reg_result(b, a) is not None for b, a, _d in pieces):
+                break
+            time.sleep(0.05)
+        import sys
+        bad = []
+        for b, a, d in pieces:
+            got = control.reg_result(b, a)
+            if got is None or list(got[:len(d)]) != d:
+                bad.append((b, a, d))
+                print('[reset] MISMATCH bank%d 0x%04x: wrote %s, read %s'
+                      % (b, a, ' '.join('%02x' % v for v in d),
+                         'no reply' if got is None
+                         else ' '.join('%02x' % v for v in got[:len(d)])), file=sys.stderr)
+        return bad
 
     @Slot()
     def resetAllProfiles(self):

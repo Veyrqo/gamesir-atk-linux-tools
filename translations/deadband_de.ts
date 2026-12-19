@@ -13,7 +13,7 @@
     <name>UI</name>
     <message>
         <location filename="../qml/App/AxisConfigPage.qml" line="+13"/>
-        <location filename="../qml/Main.qml" line="+882"/>
+        <location filename="../qml/Main.qml" line="+885"/>
         <source>Left Stick</source>
         <translation>Linker Stick</translation>
     </message>
@@ -189,7 +189,7 @@
         <location line="+9"/>
         <location filename="../qml/App/MouseBackupPanel.qml" line="+17"/>
         <location line="+9"/>
-        <location filename="../qml/Main.qml" line="-602"/>
+        <location filename="../qml/Main.qml" line="-605"/>
         <location line="+14"/>
         <source>JSON files (*.json)</source>
         <translation>JSON-Dateien (*.json)</translation>
@@ -553,7 +553,7 @@ Oben „Controller konfigurieren“ zum Bearbeiten oder Aktualisieren wählen.</
     </message>
     <message>
         <location line="+20"/>
-        <location filename="../qml/Main.qml" line="+1011"/>
+        <location filename="../qml/Main.qml" line="+1014"/>
         <source>Presets</source>
         <translation>Voreinstellungen</translation>
     </message>
@@ -1361,7 +1361,7 @@ Oben „Controller konfigurieren“ zum Bearbeiten oder Aktualisieren wählen.</
     <message>
         <location filename="../qml/App/MousePage.qml" line="-60"/>
         <location filename="../qml/App/TargetPicker.qml" line="+85"/>
-        <location filename="../qml/Main.qml" line="-917"/>
+        <location filename="../qml/Main.qml" line="-920"/>
         <source>Buttons</source>
         <translation>Tasten</translation>
     </message>
@@ -1492,7 +1492,7 @@ Oben „Controller konfigurieren“ zum Bearbeiten oder Aktualisieren wählen.</
     <message>
         <location line="+8"/>
         <location filename="../qml/Main.qml" line="+379"/>
-        <location line="+538"/>
+        <location line="+541"/>
         <source>Configure controller</source>
         <translation>Controller konfigurieren</translation>
     </message>
@@ -1861,7 +1861,7 @@ Oben „Controller konfigurieren“ zum Bearbeiten oder Aktualisieren wählen.</
         <translation>Test läuft…</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="-1299"/>
+        <location filename="../qml/Main.qml" line="-1302"/>
         <source>this profile</source>
         <translation>dieses Profil</translation>
     </message>
@@ -1887,12 +1887,12 @@ Oben „Controller konfigurieren“ zum Bearbeiten oder Aktualisieren wählen.</
     </message>
     <message>
         <location line="+1"/>
-        <location line="+878"/>
+        <location line="+881"/>
         <source>Motion</source>
         <translation>Bewegung</translation>
     </message>
     <message>
-        <location line="-877"/>
+        <location line="-880"/>
         <source>Device</source>
         <translation>Gerät</translation>
     </message>
@@ -1903,12 +1903,12 @@ Oben „Controller konfigurieren“ zum Bearbeiten oder Aktualisieren wählen.</
     </message>
     <message>
         <location line="+1"/>
-        <location line="+851"/>
+        <location line="+854"/>
         <source>Macros</source>
         <translation>Makros</translation>
     </message>
     <message>
-        <location line="-849"/>
+        <location line="-852"/>
         <source>DPI</source>
         <translation>DPI</translation>
     </message>
@@ -2052,7 +2052,12 @@ Reset all %2 in Settings → Devices → Backup &amp; Restore.</source>
 Alle %2 unter Einstellungen → Geräte → Sichern und Wiederherstellen zurücksetzen.</translation>
     </message>
     <message>
-        <location line="+15"/>
+        <location line="+2"/>
+        <source>On this controller the lighting, which every profile shares, is reset too.</source>
+        <translation>Bei diesem Controller wird auch die Beleuchtung zurückgesetzt, die alle Profile gemeinsam nutzen.</translation>
+    </message>
+    <message>
+        <location line="+16"/>
         <source>Sticks → cursor</source>
         <translation>Sticks → Mauszeiger</translation>
     </message>

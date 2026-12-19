@@ -539,6 +539,9 @@ Window {
                         visible: resetHover.hovered
                         delay: 400
                         text: qsTranslate("UI", "Resets only the current profile (P%1) to defaults.\nReset all %2 in Settings → Devices → Backup & Restore.").arg(bridge.profile).arg(bridge.profileCount)
+                              + (bridge.profileResetIncludesLighting
+                                 ? "\n" + qsTranslate("UI", "On this controller the lighting, which every profile shares, is reset too.")
+                                 : "")
                     }
                 }
 
