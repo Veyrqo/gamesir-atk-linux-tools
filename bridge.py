@@ -226,6 +226,7 @@ class GamesirBridge(QObject):
         self._backup_busy = False
         self._reachable = None
         self._walking = False           # a backup/restore/reset is switching profiles
+        self._walk_began = None         # the session generation it began in
         self._trigger_rumble_session = None
         self._report_timing = report_timing.TimingTest()
         self.pendingChanged.connect(self._on_pending_changed)
@@ -346,7 +347,8 @@ class GamesirBridge(QObject):
         # same model, so firmware changes must refresh controller bindings too.
         bcd = state.get('usb_bcd') if profiles.active() is profiles.G7_SE else None
         # A walk (export, restore, reset) keeps the pages as they are: on the 8K
-        # the pad leaves USB for a second between profiles (control.PadWalk).
+        # the pad leaves USB for a second between profiles (control.PadWalk). On
+        # every model, _backup_done settles what a reconnect meanwhile means.
         if ((state['controller'] != self._controller or bcd != self._controller_bcd)
                 and not self._walking):
             self._controller = state['controller']
@@ -2704,6 +2706,12 @@ class GamesirBridge(QObject):
         if changed or self._l8_loading:
             self._l8_loaded = False
             self._l8_loading = False
+        if self._walk_began != control.generation():
+            if not ok:
+                self._driving = ''      # maybe another pad: _poll_status drops every cache
+            elif self._config_generation == self._walk_began:
+                # the same pad in a new session: the pages still show its values
+                self._config_generation = control.generation()
         self._walking = False
         self._backup_busy = False
         self.backupBusyChanged.emit()
@@ -2714,17 +2722,11 @@ class GamesirBridge(QObject):
         if self._backup_busy or (self._prof is profiles.G7_SE and not self._se_full_view()):
             return
         self._backup_busy = self._walking = True
+        self._walk_began = control.generation()
         self.backupBusyChanged.emit()
-        began = control.generation()
-
-        def done(ok, msg):
-            # the same pad in a new session: the pages still show its values
-            if ok and self._config_generation == began:
-                self._config_generation = control.generation()
-            self._backup_done(ok, msg, changed=False)
         backup.export_async(self._to_path(url),
                             on_progress=lambda d, t: self.backupProgress.emit(d, t),
-                            on_done=done)
+                            on_done=lambda ok, msg: self._backup_done(ok, msg, changed=False))
 
     @Slot(str)
     def importBackup(self, url):
@@ -2736,6 +2738,7 @@ class GamesirBridge(QObject):
             self.backupStatus.emit(False, str(e))
             return
         self._backup_busy = self._walking = True
+        self._walk_began = control.generation()
         self.backupBusyChanged.emit()
         # apply_backup validates + flattens the restore plan SYNCHRONOUSLY (and
         # raises on a malformed-but-schema-valid file, or one whose writes escape
@@ -3852,6 +3855,7 @@ class GamesirBridge(QObject):
             return
         self._drop_profile_pending()
         self._backup_busy = self._walking = True
+        self._walk_began = control.generation()
         self.backupBusyChanged.emit()
         style = prof.write_style
         walk = control.PadWalk()

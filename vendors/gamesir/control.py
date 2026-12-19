@@ -271,9 +271,11 @@ class PadWalk:
     gone at 0.5 s and back at 1.8 s in a new session, where everything pinned to
     the old generation is refused. The walk waits for it and goes on.
 
-    Only for models known to do this, only for the unit it began on (same port,
-    same model), and only once that unit has reported its profile in the new
-    session: a docked or sleeping pad never does, so nothing is written to it."""
+    Only for models known to do this, only on the port it began on, with the same
+    model there (two units of one model can't be told apart), and only once the
+    pad has reported its profile in the new session: a docked 8K doesn't, so
+    nothing is written to it. With a second GameSir device plugged in the reader
+    moves on to that one meanwhile, and the walk stops."""
 
     DROP_WINDOW = 1.0        # s after a switch in which the pad may still leave
     REJOIN_TIMEOUT = 10.0    # s to wait for it to come back
@@ -325,8 +327,10 @@ class PadWalk:
             if not self.lost():
                 already = profile_confirmed(n)
                 done = switch_profile(n, gen=self.gen, **timing)
-                if (done and already) or not self._drops():
-                    return done
+                if done and already:
+                    return True
+                if not self._drops():           # still on n? (an on-pad chord)
+                    return done and profile_confirmed(n)
             if not self.rejoin():
                 return False
         return False

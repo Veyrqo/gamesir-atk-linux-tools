@@ -90,7 +90,7 @@ def _switch_profile(n, walk=None):
 def _read_group(walk, group, n=None, on_count=None, stall=None):
     """Queue one bank's reads and collect the replies: {(bank, addr): bytes}, short
     of some when the pad stops answering (`stall` s without a new one, at most
-    READ_TIMEOUT in all). Asked again from the start if the pad left USB and came
+    READ_TIMEOUT per attempt). Asked again from the start if the pad left USB and came
     back meanwhile; `n` is the profile those reads need."""
     for _ in range(walk.REJOINS):
         control.request_regs(group)
@@ -115,6 +115,7 @@ def _read_group(walk, group, n=None, on_count=None, stall=None):
             time.sleep(0.1)
         if not (walk.rejoin() if n is None else _switch_profile(n, walk)):
             break
+    control.drop_pending_reads()
     return {}
 
 

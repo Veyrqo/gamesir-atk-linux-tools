@@ -232,6 +232,21 @@ class WalkReconnectTests(unittest.TestCase):
         self.assertEqual(len({self.pad.mem[(b, RATE)] for b in (1, 2, 3, 4)}), 1)
         self.assertEqual((self.pad.misplaced, self.pad.profile), ([], 2))
 
+    def test_an_export_failing_after_a_reconnect_reloads_the_pages(self):
+        # or they'd keep the old session's values and edits, for whatever pad is
+        # on that port now
+        self.bridge._pending = {'x': {'kind': 'reg', 'addr': 1, 'data': [1]}}
+        ok, _msg = self.walk(lambda: self.bridge.exportBackup('file:///nonexistent/b.json'))
+        self.assertFalse(ok)
+        self.assertTrue(self.spin(lambda: not self.bridge._pending and self.loaded(), 10))
+        self.assertEqual(self.bridge._config_generation, control.generation())
+
+    def test_an_on_pad_switch_right_after_ours_is_noticed(self):
+        walk = control.PadWalk()
+        threading.Timer(0.05, lambda: (setattr(self.pad, 'profile', 4),
+                                       self.pad.answer_profile())).start()
+        self.assertFalse(walk.switch(3, confirm=0.2, settle=0))
+
     def test_a_pad_that_stays_away_or_comes_back_docked_ends_the_walk(self):
         self.assertTrue(self.export()[0])
         before = dict(self.pad.mem)
@@ -255,6 +270,7 @@ class WalkReconnectTests(unittest.TestCase):
                 self.assertFalse(ok)
                 self.assertLess(time.monotonic() - t, 8)
                 self.assertEqual(self.pad.mem, before)
+                self.assertFalse([r for r in control._read_q if r[0] == 0x20 and how == 'never'])
 
 
 if __name__ == '__main__':
