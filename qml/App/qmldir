@@ -58,3 +58,4 @@ ReportTimingTester 1.0 ReportTimingTester.qml
 FastWheel 1.0 FastWheel.qml
 PadAwayOverlay 1.0 PadAwayOverlay.qml
 RowFill 1.0 RowFill.qml
+GameProfilesSection 1.0 GameProfilesSection.qml

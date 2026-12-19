@@ -7,13 +7,24 @@ curated, user-facing summary; the complete history is in git. Format loosely fol
 
 ## [Unreleased]
 
+## [0.9.1] — 2026-12-19
+
 ### Added
-- **Pattern backgrounds.** Settings → Appearance has 13 patterns to put behind the
+- **Pattern backgrounds.** Settings → Look has 13 patterns to put behind the
   app: tie-dye, shattered, woodland and digital camo, topographic lines, liquid
   marble, aurora, low poly, honeycomb, paint splatter, synthwave, Damascus steel
   and retro waves. Each has four colors you pick yourself (or **Match theme**), a
   size and a dim level, and **Shuffle** deals a new variation. Exported themes
   include the pattern. Patterns need graphics acceleration.
+- **Game profiles (Linux).** The new gamepad button in the top bar switches
+  the controller and the G502 X to a profile you choose while a game runs, and
+  back when it closes, or to a default profile you pick for when no game runs.
+  Pick games from your Steam library (native and Proton) or from running
+  programs. Switching by hand mid-game is respected. Works for controllers that
+  can switch profiles from the computer (Cyclone 2, G7 Pro 8K PC, Tarantula 8K);
+  Deadband has to be running, in the window or the tray. Off by default.
+- **Settings has tabs.** General, Look, Devices and Help, instead of one long
+  page.
 - **More GameSir controllers are named.** A GameSir controller Deadband can't
   configure yet now shows by name, marked "not supported yet", instead of as
   "Unknown": the Cyclone 3, Nova Vision, Tegenaria Lite, Tarantula Pro, more
@@ -21,12 +32,22 @@ curated, user-facing summary; the complete history is in git. Format loosely fol
   and never sends them settings. `deadband --doctor` names them too, so a report
   says which model to add.
 
+### Fixed
+- **G7 Pro 8K PC and Tarantula 8K: motion Output could be ignored.** Each group
+  of motion settings (deadzone, response curve, output) has its own on/off
+  switch on the controller, and some units come with the output switch off, so
+  motion drove the left stick whatever Output said (#78). Saving a change to a
+  group now also turns its switch on, as GameSir's app does.
+
 ### Changed
 - **Settings are checked when Deadband starts.** A damaged or invalid saved
   setting (theme colours, background, language, controller names) is repaired
   instead of breaking the window, and anything still missing from very old
   versions is carried over. Settings from newer versions are left alone. By
-  [@mrnutss12](https://github.com/mrnutss12) (#101).
+  [@mrnutss12](https://github.com/mrnutss12) (#101), who also made the
+  Ukrainian pattern names clearer.
+- **The project moved to [github.com/broroeror/deadband](https://github.com/broroeror/deadband).**
+  Old links, clones and bookmarks redirect on their own.
 
 ## [0.9.0] — 2026-12-17
 

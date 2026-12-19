@@ -186,11 +186,14 @@ The configurable models offer:
 - **Mouse profiles** — all five onboard profiles: pick which one you're editing,
   name them, switch which one the mouse runs, and restore any of them to the
   mouse's own factory copy. **Back up** the whole mouse to one file and restore it.
+- **Game profiles** (Linux) — pick a controller and mouse profile per game;
+  Deadband switches to them while the game runs (Steam or any program) and back
+  when it closes.
 - **Demo mode** — preview one of each supported controller in software, no
   hardware connected.
 - **Languages** — English plus Traditional and Simplified Chinese, Vietnamese,
   Russian, Ukrainian, Spanish, Brazilian Portuguese, German, French and
-  Japanese. Choose **Settings → Language**; see
+  Japanese. Choose **Settings → General → Language**; see
   [translation contributions](translations/README.md).
 - **Diagnostics** — a built-in doctor that pinpoints permission, udev, and
   hidapi-backend problems, and shows each controller's USB link speed and
@@ -216,7 +219,7 @@ config editor, remaps, macros, backup/restore), built-in diagnostics,
 one-command install, an [AUR package](https://aur.archlinux.org/packages/deadband-git),
 and a [community NixOS flake](https://codeberg.org/Epaphroditus/gamesir-linux-tools-nix).
 Tracks `main` (the AUR `-git` package builds from the latest commit); last tagged
-snapshot is `v0.9.0`.
+snapshot is `v0.9.1`.
 **Going deeper?** The **[Manual](MANUAL.md)** is the user guide — how to use each
 feature, troubleshooting & recovery, and an FAQ. **[RESEARCH.md](docs/RESEARCH.md)** is the
 developer side — protocol, architecture, the diagnostic tools, and per-controller
@@ -552,7 +555,7 @@ to prefer the udev rule.
 
 ## Something not working?
 
-Open **Settings → Help & Diagnostics** in the app, or run `deadband --doctor`
+Open **Settings → Help** in the app, or run `deadband --doctor`
 in a terminal (works over SSH). The doctor checks whether the app can actually
 *open* your devices — the classic failure is a controller that's detected but
 never connects — and names the exact problem: a missing or un-applied udev
