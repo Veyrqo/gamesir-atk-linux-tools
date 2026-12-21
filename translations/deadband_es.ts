@@ -13,7 +13,7 @@
     <name>UI</name>
     <message>
         <location filename="../qml/App/AxisConfigPage.qml" line="+13"/>
-        <location filename="../qml/Main.qml" line="+882"/>
+        <location filename="../qml/Main.qml" line="+885"/>
         <source>Left Stick</source>
         <translation>Stick izquierdo</translation>
     </message>
@@ -189,7 +189,7 @@
         <location line="+9"/>
         <location filename="../qml/App/MouseBackupPanel.qml" line="+17"/>
         <location line="+9"/>
-        <location filename="../qml/Main.qml" line="-602"/>
+        <location filename="../qml/Main.qml" line="-605"/>
         <location line="+14"/>
         <source>JSON files (*.json)</source>
         <translation>Archivos JSON (*.json)</translation>
@@ -553,7 +553,7 @@ Usa Configurar mando arriba para editar o actualizar los ajustes.</translation>
     </message>
     <message>
         <location line="+20"/>
-        <location filename="../qml/Main.qml" line="+1011"/>
+        <location filename="../qml/Main.qml" line="+1014"/>
         <source>Presets</source>
         <translation>Preajustes</translation>
     </message>
@@ -1361,7 +1361,7 @@ Usa Configurar mando arriba para editar o actualizar los ajustes.</translation>
     <message>
         <location filename="../qml/App/MousePage.qml" line="-60"/>
         <location filename="../qml/App/TargetPicker.qml" line="+85"/>
-        <location filename="../qml/Main.qml" line="-917"/>
+        <location filename="../qml/Main.qml" line="-920"/>
         <source>Buttons</source>
         <translation>Botones</translation>
     </message>
@@ -1492,7 +1492,7 @@ Usa Configurar mando arriba para editar o actualizar los ajustes.</translation>
     <message>
         <location line="+8"/>
         <location filename="../qml/Main.qml" line="+379"/>
-        <location line="+538"/>
+        <location line="+541"/>
         <source>Configure controller</source>
         <translation>Configurar mando</translation>
     </message>
@@ -1861,7 +1861,7 @@ Usa Configurar mando arriba para editar o actualizar los ajustes.</translation>
         <translation>Probando…</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="-1299"/>
+        <location filename="../qml/Main.qml" line="-1302"/>
         <source>this profile</source>
         <translation>este perfil</translation>
     </message>
@@ -1887,12 +1887,12 @@ Usa Configurar mando arriba para editar o actualizar los ajustes.</translation>
     </message>
     <message>
         <location line="+1"/>
-        <location line="+878"/>
+        <location line="+881"/>
         <source>Motion</source>
         <translation>Movimiento</translation>
     </message>
     <message>
-        <location line="-877"/>
+        <location line="-880"/>
         <source>Device</source>
         <translation>Dispositivo</translation>
     </message>
@@ -1903,12 +1903,12 @@ Usa Configurar mando arriba para editar o actualizar los ajustes.</translation>
     </message>
     <message>
         <location line="+1"/>
-        <location line="+851"/>
+        <location line="+854"/>
         <source>Macros</source>
         <translation>Macros</translation>
     </message>
     <message>
-        <location line="-849"/>
+        <location line="-852"/>
         <source>DPI</source>
         <translation>DPI</translation>
     </message>
@@ -2052,7 +2052,12 @@ Reset all %2 in Settings → Devices → Backup &amp; Restore.</source>
 Restablece los %2 en Ajustes → Dispositivos → Copias de seguridad.</translation>
     </message>
     <message>
-        <location line="+15"/>
+        <location line="+2"/>
+        <source>On this controller the lighting, which every profile shares, is reset too.</source>
+        <translation>En este mando también se restablece la iluminación, que comparten todos los perfiles.</translation>
+    </message>
+    <message>
+        <location line="+16"/>
         <source>Sticks → cursor</source>
         <translation>Sticks → cursor</translation>
     </message>

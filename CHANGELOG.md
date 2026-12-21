@@ -11,6 +11,13 @@ curated, user-facing summary; the complete history is in git. Format loosely fol
 - **Game profiles: a controller in its dock or asleep is now switched when it
   comes back.** Deadband used up its tries while the pad couldn't answer, so it
   stayed on the wrong profile after a game started or closed.
+- **Reset profile now says how it went.** Resetting a profile used to give no
+  message at all, and if the controller stopped taking writes partway it quietly
+  left the profile half reset. Deadband now reads the reset back, re-sends any
+  piece the controller dropped (seen on a Cyclone 2's lighting record), and shows
+  "Profile N reset to defaults" or explains what went wrong. On controllers whose
+  lighting is shared by every profile (Cyclone 2), the reset confirmation and the
+  button's tooltip now say that the lighting is reset too.
 
 ## [0.9.1] — 2026-12-19
 
