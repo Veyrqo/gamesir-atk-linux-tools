@@ -50,10 +50,28 @@ class ResetProfileStatus(unittest.TestCase):
     def setUpClass(cls):
         cls.app = QGuiApplication.instance() or QGuiApplication([])
 
+    def setUp(self):
+        # Bu dosya aktif modeli ve state'i değiştiriyor; sonraki testlere sızmasın
+        old = profiles.active()
+        self.addCleanup(profiles.set_active, old)
+        keep = patch.dict(state)
+        keep.start()
+        self.addCleanup(keep.stop)
+
+    def bridge(self):
+        b = GamesirBridge()
+        def close():
+            for t in (b._input_timer, b._sensor_timer, b._status_timer, b._light_timer):
+                t.stop()
+            b.deleteLater()
+            self.app.processEvents()
+        self.addCleanup(close)
+        return b
+
     def run_reset(self, pad):
         profiles.set_active(profiles.CYCLONE)
         state['profile'] = state['edit_profile'] = 2
-        b = GamesirBridge()
+        b = self.bridge()
         b._prof = profiles.CYCLONE
         with patch.object(profiles, 'is_recognized', lambda: True), \
                 patch.object(factory, 'write_reg', lambda *a, **k: pad.write_reg(*a, **k)), \
@@ -93,7 +111,7 @@ class ResetProfileStatus(unittest.TestCase):
         self.assertIn('read back differently', status)
 
     def test_the_tooltip_mentions_lighting_only_where_reset_touches_it(self):
-        b = GamesirBridge()
+        b = self.bridge()
         with patch.object(profiles, 'is_recognized', lambda: True):
             b._prof = profiles.CYCLONE
             self.assertTrue(b.profileResetIncludesLighting)
